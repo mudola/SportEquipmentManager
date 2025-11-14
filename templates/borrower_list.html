@@ -7,9 +7,9 @@
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2><i class="bi bi-people"></i> Borrower Database</h2>
-        <a href="{{ url_for('add_borrower') }}" class="btn btn-primary">
-            <i class="bi bi-person-plus"></i> Add Borrower
-        </a>
+        <div class="alert alert-info mb-0">
+            <i class="bi bi-info-circle"></i> Borrowers are automatically registered when issuing equipment
+        </div>
     </div>
     
     <div class="card">
@@ -25,7 +25,9 @@
                             <th>Phone</th>
                             <th>Team/Class</th>
                             <th>Current Issues</th>
-                            <th>Total History</th>
+                            <th>Total Issues</th>
+                            <th>Total Returns</th>
+                            <th>Last Activity</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -35,8 +37,8 @@
                             <td><strong>{{ borrower.name }}</strong></td>
                             <td><span class="badge bg-secondary">{{ borrower.type }}</span></td>
                             <td>{{ borrower.registration_id }}</td>
-                            <td>{{ borrower.phone }}</td>
-                            <td>{{ borrower.team_class }}</td>
+                            <td>{{ borrower.phone or 'N/A' }}</td>
+                            <td>{{ borrower.team_class or 'N/A' }}</td>
                             <td>
                                 {% if borrower.current_issues > 0 %}
                                 <span class="badge bg-warning">{{ borrower.current_issues }}</span>
@@ -44,7 +46,19 @@
                                 <span class="badge bg-success">0</span>
                                 {% endif %}
                             </td>
-                            <td>{{ borrower.total_history }}</td>
+                            <td>{{ borrower.get('total_issues', 0) }}</td>
+                            <td>{{ borrower.get('total_returns', 0) }}</td>
+                            <td>
+                                <small class="text-muted">
+                                    {% if borrower.get('last_return_date') %}
+                                    Return: {{ borrower.last_return_date }}
+                                    {% elif borrower.get('last_issue_date') %}
+                                    Issue: {{ borrower.last_issue_date }}
+                                    {% else %}
+                                    N/A
+                                    {% endif %}
+                                </small>
+                            </td>
                             <td>
                                 <a href="{{ url_for('borrower_history', b_id=borrower.id) }}" class="btn btn-sm btn-info">
                                     <i class="bi bi-clock-history"></i> History

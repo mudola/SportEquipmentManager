@@ -428,10 +428,16 @@ def issue_list():
 @login_required
 def issue_equipment():
     if request.method == 'POST':
-        global next_issue_id
+        global next_issue_id, next_borrower_id
         
-        # Get form data
-        borrower_id = request.form.get('borrower_id')
+        # Get borrower info from form
+        borrower_name = request.form.get('borrower_name')
+        borrower_reg_id = request.form.get('borrower_reg_id')
+        borrower_type = request.form.get('borrower_type')
+        borrower_phone = request.form.get('borrower_phone', '')
+        borrower_email = request.form.get('borrower_email', '')
+        borrower_team_class = request.form.get('borrower_team_class', '')
+        
         issue_date = request.form.get('issue_date')
         expected_return = request.form.get('expected_return')
         notes = request.form.get('notes', '')
@@ -440,9 +446,42 @@ def issue_equipment():
         equipment_ids = request.form.getlist('equipment_ids[]')
         quantities = request.form.getlist('quantities[]')
         
-        if not equipment_ids or not borrower_id:
-            flash('Please select equipment and borrower', 'danger')
+        if not equipment_ids or not borrower_name or not borrower_reg_id:
+            flash('Please fill in all required fields', 'danger')
             return redirect(url_for('issue_equipment'))
+        
+        # Auto-create or update borrower record
+        borrower_id = None
+        for b_id, b in borrowers.items():
+            if b['registration_id'] == borrower_reg_id:
+                borrower_id = b_id
+                # Update existing borrower info
+                borrowers[b_id]['name'] = borrower_name
+                borrowers[b_id]['type'] = borrower_type
+                borrowers[b_id]['phone'] = borrower_phone
+                borrowers[b_id]['email'] = borrower_email
+                borrowers[b_id]['team_class'] = borrower_team_class
+                borrowers[b_id]['last_issue_date'] = issue_date
+                break
+        
+        # Create new borrower if not found
+        if not borrower_id:
+            borrower_id = str(next_borrower_id)
+            borrowers[borrower_id] = {
+                'name': borrower_name,
+                'type': borrower_type,
+                'registration_id': borrower_reg_id,
+                'phone': borrower_phone,
+                'email': borrower_email,
+                'team_class': borrower_team_class,
+                'added_by': current_user.full_name,
+                'added_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                'last_issue_date': issue_date,
+                'total_issues': 0,
+                'total_returns': 0
+            }
+            log_activity('Borrower Auto-Created', f'{borrower_name} ({borrower_reg_id})', current_user.full_name)
+            next_borrower_id += 1
         
         # Check borrowing limits
         borrower = borrowers.get(borrower_id)
@@ -494,10 +533,13 @@ def issue_equipment():
             next_issue_id += 1
         
         if issue_items:
+            # Update borrower statistics
+            borrowers[borrower_id]['total_issues'] = borrowers[borrower_id].get('total_issues', 0) + len(issue_items)
+            
             log_activity('Equipment Issued', 
                         f'{", ".join(issue_items)} to {borrower["name"] if borrower else "Unknown"}', 
                         current_user.full_name)
-            flash(f'Successfully issued {len(issue_items)} item(s)!', 'success')
+            flash(f'Successfully issued {len(issue_items)} item(s) to {borrower_name}!', 'success')
         
         return redirect(url_for('issue_list'))
     
@@ -569,6 +611,14 @@ def return_equipment(iss_id):
             old_condition = equipment_data[eq_id]['condition']
             equipment_data[eq_id]['condition'] = condition
             track_condition_change(eq_id, old_condition, condition, current_user.full_name)
+        
+        # Update borrower statistics
+        borrower_id = issue.get('borrower_id')
+        if borrower_id and borrower_id in borrowers:
+            borrowers[borrower_id]['total_returns'] = borrowers[borrower_id].get('total_returns', 0) + 1
+            borrowers[borrower_id]['last_return_date'] = return_date
+            if condition in ['Damaged', 'Lost']:
+                borrowers[borrower_id]['damaged_lost_count'] = borrowers[borrower_id].get('damaged_lost_count', 0) + 1
         
         log_msg = f'{issue["equipment_name"]} ({returned_quantity}/{issued_qty} units) from {issue["issued_to"]}'
         if fine_amount > 0:
