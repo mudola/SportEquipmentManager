@@ -1,0 +1,99 @@
+
+{% extends "base_auth.html" %}
+
+{% block title %}Damage Reports - Sport Equipment MS{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-exclamation-triangle"></i> Damage/Loss Reports</h2>
+        <a href="{{ url_for('create_damage_report') }}" class="btn btn-danger">
+            <i class="bi bi-file-earmark-plus"></i> File New Report
+        </a>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            {% if reports %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Equipment</th>
+                            <th>Damage Type</th>
+                            <th>Severity</th>
+                            <th>Discovered By</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                        <tr>
+                            <td>{{ report.report_date }}</td>
+                            <td>{{ report.equipment_name }}</td>
+                            <td>{{ report.damage_type }}</td>
+                            <td>
+                                {% if report.severity == 'Critical' %}
+                                <span class="badge bg-danger">{{ report.severity }}</span>
+                                {% elif report.severity == 'High' %}
+                                <span class="badge bg-warning">{{ report.severity }}</span>
+                                {% else %}
+                                <span class="badge bg-info">{{ report.severity }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ report.discovered_by }}</td>
+                            <td>
+                                {% if report.status == 'pending' %}
+                                <span class="badge bg-warning">Pending</span>
+                                {% else %}
+                                <span class="badge bg-success">Resolved</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#reportModal{{ report.id }}">
+                                    <i class="bi bi-eye"></i> Details
+                                </button>
+                                {% if current_user.role == 'admin' and report.status == 'pending' %}
+                                <form method="POST" action="{{ url_for('resolve_damage_report', report_id=report.id) }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-check-circle"></i> Resolve
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        
+                        <!-- Modal for report details -->
+                        <div class="modal fade" id="reportModal{{ report.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Damage Report Details</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p><strong>Equipment:</strong> {{ report.equipment_name }}</p>
+                                        <p><strong>Damage Type:</strong> {{ report.damage_type }}</p>
+                                        <p><strong>Severity:</strong> {{ report.severity }}</p>
+                                        <p><strong>Description:</strong> {{ report.description }}</p>
+                                        <p><strong>Discovered By:</strong> {{ report.discovered_by }}</p>
+                                        <p><strong>Action Taken:</strong> {{ report.action_taken or 'None' }}</p>
+                                        <p><strong>Reported By:</strong> {{ report.reported_by }}</p>
+                                        <p><strong>Report Date:</strong> {{ report.report_date }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted text-center my-4">No damage reports found</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

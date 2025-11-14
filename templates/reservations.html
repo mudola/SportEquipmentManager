@@ -1,0 +1,107 @@
+
+{% extends "base_auth.html" %}
+
+{% block title %}Equipment Reservations - Sport Equipment MS{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-calendar-check"></i> Equipment Reservations</h2>
+        <a href="{{ url_for('create_reservation') }}" class="btn btn-primary">
+            <i class="bi bi-calendar-plus"></i> New Reservation
+        </a>
+    </div>
+    
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('reservation_list') }}" class="row g-3">
+                <div class="col-md-10">
+                    <select class="form-select" name="status">
+                        <option value="">All Status</option>
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+                        <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+                        <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-funnel"></i> Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            {% if reservations %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Equipment</th>
+                            <th>Purpose</th>
+                            <th>Event Type</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Quantity</th>
+                            <th>Reserved By</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in reservations %}
+                        <tr>
+                            <td>{{ res.equipment_name }}</td>
+                            <td>{{ res.purpose }}</td>
+                            <td><span class="badge bg-secondary">{{ res.event_type }}</span></td>
+                            <td>{{ res.start_date }}</td>
+                            <td>{{ res.end_date }}</td>
+                            <td>{{ res.quantity }}</td>
+                            <td>{{ res.reserved_by }}</td>
+                            <td>
+                                {% if res.status == 'pending' %}
+                                <span class="badge bg-warning">Pending</span>
+                                {% elif res.status == 'approved' %}
+                                <span class="badge bg-success">Approved</span>
+                                {% elif res.status == 'rejected' %}
+                                <span class="badge bg-danger">Rejected</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Cancelled</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if current_user.role == 'admin' and res.status == 'pending' %}
+                                <form method="POST" action="{{ url_for('approve_reservation', res_id=res.id) }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-check-circle"></i> Approve
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('reject_reservation', res_id=res.id) }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-x-circle"></i> Reject
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% if res.status in ['pending', 'approved'] %}
+                                <form method="POST" action="{{ url_for('cancel_reservation', res_id=res.id) }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-trash"></i> Cancel
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted text-center my-4">No reservations found</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

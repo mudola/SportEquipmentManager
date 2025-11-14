@@ -35,6 +35,11 @@ issuing_rules = {
 next_equipment_id = 1
 next_issue_id = 1
 next_borrower_id = 1
+next_damage_report_id = 1
+next_reservation_id = 1
+
+damage_reports = {}
+reservations = {}
 
 CATEGORIES = {
     'Balls': ['Football', 'Basketball', 'Volleyball', 'Tennis Ball', 'Cricket Ball'],
@@ -773,6 +778,252 @@ def issuing_rules_settings():
         return redirect(url_for('issuing_rules_settings'))
     
     return render_template('issuing_rules.html', rules=issuing_rules)
+
+@app.route('/calendar')
+@login_required
+def calendar_view():
+    # Get all events for calendar
+    events = []
+    
+    # Add issued equipment events
+    for iss_id, iss in issued_equipment.items():
+        if iss['status'] == 'issued':
+            events.append({
+                'title': f"Issued: {iss['equipment_name']} to {iss['issued_to']}",
+                'start': iss['issue_date'],
+                'end': iss['expected_return'],
+                'type': 'issue',
+                'color': '#ffc107',
+                'details': iss
+            })
+    
+    # Add reservations
+    for res_id, res in reservations.items():
+        if res['status'] == 'approved':
+            events.append({
+                'title': f"Reserved: {res['equipment_name']} - {res['purpose']}",
+                'start': res['start_date'],
+                'end': res['end_date'],
+                'type': 'reservation',
+                'color': '#17a2b8',
+                'details': res
+            })
+    
+    return render_template('calendar.html', events=events)
+
+@app.route('/api/calendar-events')
+@login_required
+def calendar_events_api():
+    events = []
+    
+    for iss_id, iss in issued_equipment.items():
+        if iss['status'] == 'issued':
+            events.append({
+                'id': f'issue_{iss_id}',
+                'title': f"{iss['equipment_name']} → {iss['issued_to']}",
+                'start': iss['issue_date'],
+                'end': iss['expected_return'],
+                'backgroundColor': '#ffc107',
+                'borderColor': '#ffc107'
+            })
+    
+    for res_id, res in reservations.items():
+        if res['status'] == 'approved':
+            events.append({
+                'id': f'reservation_{res_id}',
+                'title': f"Reserved: {res['equipment_name']} - {res['purpose']}",
+                'start': res['start_date'],
+                'end': res['end_date'],
+                'backgroundColor': '#17a2b8',
+                'borderColor': '#17a2b8'
+            })
+    
+    return jsonify(events)
+
+@app.route('/damage-reports')
+@login_required
+def damage_report_list():
+    reports = []
+    for report_id, report in damage_reports.items():
+        report_copy = report.copy()
+        report_copy['id'] = report_id
+        reports.append(report_copy)
+    
+    reports.sort(key=lambda x: x['report_date'], reverse=True)
+    return render_template('damage_reports.html', reports=reports)
+
+@app.route('/damage-reports/new', methods=['GET', 'POST'])
+@login_required
+def create_damage_report():
+    if request.method == 'POST':
+        global next_damage_report_id
+        
+        equipment_id = request.form.get('equipment_id')
+        damage_type = request.form.get('damage_type')
+        severity = request.form.get('severity')
+        description = request.form.get('description')
+        discovered_by = request.form.get('discovered_by', current_user.full_name)
+        action_taken = request.form.get('action_taken', '')
+        
+        if equipment_id not in equipment_data:
+            flash('Equipment not found', 'danger')
+            return redirect(url_for('create_damage_report'))
+        
+        report_id = str(next_damage_report_id)
+        damage_reports[report_id] = {
+            'equipment_id': equipment_id,
+            'equipment_name': equipment_data[equipment_id]['name'],
+            'damage_type': damage_type,
+            'severity': severity,
+            'description': description,
+            'discovered_by': discovered_by,
+            'action_taken': action_taken,
+            'report_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'reported_by': current_user.full_name,
+            'status': 'pending'
+        }
+        
+        # Update equipment condition if severe
+        if severity in ['High', 'Critical']:
+            old_condition = equipment_data[equipment_id]['condition']
+            equipment_data[equipment_id]['condition'] = 'Damaged'
+            track_condition_change(equipment_id, old_condition, 'Damaged', current_user.full_name)
+        
+        log_activity('Damage Report Filed', 
+                    f'{equipment_data[equipment_id]["name"]} - {damage_type} ({severity})',
+                    current_user.full_name)
+        flash('Damage report submitted successfully!', 'success')
+        next_damage_report_id += 1
+        return redirect(url_for('damage_report_list'))
+    
+    return render_template('create_damage_report.html', equipment=equipment_data)
+
+@app.route('/damage-reports/<report_id>/resolve', methods=['POST'])
+@login_required
+@admin_required
+def resolve_damage_report(report_id):
+    if report_id in damage_reports:
+        damage_reports[report_id]['status'] = 'resolved'
+        damage_reports[report_id]['resolved_by'] = current_user.full_name
+        damage_reports[report_id]['resolved_date'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        
+        flash('Damage report resolved!', 'success')
+    return redirect(url_for('damage_report_list'))
+
+@app.route('/reservations')
+@login_required
+def reservation_list():
+    status_filter = request.args.get('status', '')
+    
+    reservation_data = []
+    for res_id, res in reservations.items():
+        if status_filter and res['status'] != status_filter:
+            continue
+        
+        res_copy = res.copy()
+        res_copy['id'] = res_id
+        reservation_data.append(res_copy)
+    
+    reservation_data.sort(key=lambda x: x['start_date'], reverse=True)
+    return render_template('reservations.html', reservations=reservation_data, status_filter=status_filter)
+
+@app.route('/reservations/new', methods=['GET', 'POST'])
+@login_required
+def create_reservation():
+    if request.method == 'POST':
+        global next_reservation_id
+        
+        equipment_id = request.form.get('equipment_id')
+        start_date = request.form.get('start_date')
+        end_date = request.form.get('end_date')
+        purpose = request.form.get('purpose')
+        event_type = request.form.get('event_type')
+        quantity = int(request.form.get('quantity', 1))
+        notes = request.form.get('notes', '')
+        
+        if equipment_id not in equipment_data:
+            flash('Equipment not found', 'danger')
+            return redirect(url_for('create_reservation'))
+        
+        # Check availability
+        equipment = equipment_data[equipment_id]
+        available = equipment['quantity'] - equipment.get('issued', 0)
+        
+        if quantity > available:
+            flash(f'Insufficient quantity. Only {available} units available.', 'danger')
+            return redirect(url_for('create_reservation'))
+        
+        res_id = str(next_reservation_id)
+        reservations[res_id] = {
+            'equipment_id': equipment_id,
+            'equipment_name': equipment['name'],
+            'start_date': start_date,
+            'end_date': end_date,
+            'purpose': purpose,
+            'event_type': event_type,
+            'quantity': quantity,
+            'notes': notes,
+            'reserved_by': current_user.full_name,
+            'reservation_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'status': 'pending' if current_user.role != 'admin' else 'approved'
+        }
+        
+        status_msg = 'approved' if current_user.role == 'admin' else 'pending approval'
+        log_activity('Reservation Created', 
+                    f'{equipment["name"]} for {purpose} ({event_type}) - {status_msg}',
+                    current_user.full_name)
+        flash(f'Reservation created successfully! Status: {status_msg}', 'success')
+        next_reservation_id += 1
+        return redirect(url_for('reservation_list'))
+    
+    available_equipment = []
+    for eq_id, eq in equipment_data.items():
+        available = eq['quantity'] - eq.get('issued', 0)
+        if available > 0:
+            eq_copy = eq.copy()
+            eq_copy['id'] = eq_id
+            eq_copy['available'] = available
+            available_equipment.append(eq_copy)
+    
+    return render_template('create_reservation.html', equipment=available_equipment)
+
+@app.route('/reservations/<res_id>/approve', methods=['POST'])
+@login_required
+@admin_required
+def approve_reservation(res_id):
+    if res_id in reservations:
+        reservations[res_id]['status'] = 'approved'
+        reservations[res_id]['approved_by'] = current_user.full_name
+        reservations[res_id]['approved_date'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        
+        log_activity('Reservation Approved', 
+                    f'{reservations[res_id]["equipment_name"]} - {reservations[res_id]["purpose"]}',
+                    current_user.full_name)
+        flash('Reservation approved!', 'success')
+    return redirect(url_for('reservation_list'))
+
+@app.route('/reservations/<res_id>/reject', methods=['POST'])
+@login_required
+@admin_required
+def reject_reservation(res_id):
+    if res_id in reservations:
+        reservations[res_id]['status'] = 'rejected'
+        reservations[res_id]['rejected_by'] = current_user.full_name
+        reservations[res_id]['rejected_date'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        
+        flash('Reservation rejected!', 'info')
+    return redirect(url_for('reservation_list'))
+
+@app.route('/reservations/<res_id>/cancel', methods=['POST'])
+@login_required
+def cancel_reservation(res_id):
+    if res_id in reservations:
+        if reservations[res_id]['reserved_by'] != current_user.full_name and current_user.role != 'admin':
+            flash('You can only cancel your own reservations', 'danger')
+        else:
+            reservations[res_id]['status'] = 'cancelled'
+            flash('Reservation cancelled!', 'info')
+    return redirect(url_for('reservation_list'))
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

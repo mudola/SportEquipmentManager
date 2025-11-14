@@ -38,6 +38,27 @@
             </li>
 
             <li class="sidebar-item">
+                <a href="{{ url_for('calendar_view') }}" class="sidebar-link {% if request.endpoint == 'calendar_view' %}active{% endif %}">
+                    <i class="bi bi-calendar3"></i>
+                    <span>Calendar</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item">
+                <a href="{{ url_for('reservation_list') }}" class="sidebar-link {% if request.endpoint == 'reservation_list' or request.endpoint == 'create_reservation' %}active{% endif %}">
+                    <i class="bi bi-calendar-check"></i>
+                    <span>Reservations</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item">
+                <a href="{{ url_for('damage_report_list') }}" class="sidebar-link {% if request.endpoint == 'damage_report_list' or request.endpoint == 'create_damage_report' %}active{% endif %}">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <span>Damage Reports</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item">
                 <a href="{{ url_for('reports') }}" class="sidebar-link {% if request.endpoint == 'reports' %}active{% endif %}">
                     <i class="bi bi-file-earmark-text"></i>
                     <span>Reports</span>
