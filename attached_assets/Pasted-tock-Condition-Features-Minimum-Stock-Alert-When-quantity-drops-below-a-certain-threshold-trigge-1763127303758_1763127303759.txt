@@ -1,0 +1,140 @@
+tock & Condition Features
+
+Minimum Stock Alert
+When quantity drops below a certain threshold, trigger a warning.
+
+Condition History Tracking
+Track how equipment condition changes over time.
+
+Automatic Status Change
+If condition marked as damaged or lost → system auto-adjusts available quantity.
+
+Bulk Equipment Upload (Excel)
+Allow admin to upload many items at once.
+
+Equipment Categorization Enhancements:
+
+Sub-categories (e.g., “Balls → Football, Basketball, Volleyball”)
+
+Tags (e.g., “Outdoor,” “Indoor,” “Training”)
+
+C) Audit & Logs
+
+Track all actions performed on equipment:
+
+Who added equipment
+
+Who edited it
+
+Timestamp of each update
+
+This improves traceability and accountability.
+
+✅ 2. Issuing & Return Module — Additional Features
+A) Issuing Enhancements
+
+Multiple Items Issuing
+Allow issuing more than one item at once (e.g., 10 cones, 5 balls).
+
+Borrower Database
+Keep track of students, teachers, teams, or departments:
+
+Name
+
+Registration/ID number
+
+Phone
+
+Team/class
+
+History of items borrowed
+
+Digital Issue Receipt
+Automatic printable PDF with issue details.
+
+Expected Return Reminder/Notification
+Email or on-screen alert for overdue items.
+
+B) Return Enhancements
+
+Condition on Return
+Prompt storekeeper to mark item as:
+
+Excellent
+
+Good
+
+Worn
+
+Damaged
+
+Lost
+
+Charges/Fines for Lost or Damaged Items (optional)
+Add fine calculation rules like:
+
+Lost item → Charge 100% of cost
+
+Damaged item → Charge 30–50%
+
+Partial Returns
+E.g., 10 balls issued, only 8 returned.
+
+Automatic Availability Update
+When return is processed → quantity increases.
+
+Return Receipt
+PDF receipt confirming return.
+
+C) Overdue Tracking
+
+Add a system to monitor overdue equipment:
+
+Highlight overdue records in red
+
+Dashboard widget showing number of overdue items
+
+Automatic overdue calculation based on expected return date
+
+Optional email alerts (if needed in future)
+
+D) Issuing Guidelines/Rules
+
+Admin can configure issuing rules:
+
+Max number of items per borrower
+
+Max borrowing time (e.g., 7 days)
+
+Who must approve high-value equipment issuance
+
+✅ 3. Additional High-Value Features to Consider
+A) QR Code / Barcode Support
+
+Print labels for equipment
+
+Scan to issue or return items faster
+
+B) Integrated Calendar
+
+To show:
+
+When equipment was issued
+
+Expected return dates
+
+Busy periods (e.g., tournaments)
+
+C) Damage/Loss Reporting Interface
+
+Allow sending a report when an item is found damaged even before return.
+
+D) Equipment Reservation System (Optional)
+
+Allow users to book equipment in advance for:
+
+Team training
+
+School events
+
+Competitions
