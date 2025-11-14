@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Add Equipment - Sport Equipment MS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-plus-circle"></i> Add New Equipment</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('add_equipment') }}">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Equipment Name *</label>
+                            <input type="text" class="form-control" id="name" name="name" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="category" class="form-label">Category *</label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="">Select Category</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="condition" class="form-label">Condition *</label>
+                            <select class="form-select" id="condition" name="condition" required>
+                                <option value="">Select Condition</option>
+                                {% for cond in conditions %}
+                                <option value="{{ cond }}">{{ cond }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="quantity" class="form-label">Quantity *</label>
+                            <input type="number" class="form-control" id="quantity" name="quantity" min="1" required>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Add Equipment
+                            </button>
+                            <a href="{{ url_for('equipment_list') }}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

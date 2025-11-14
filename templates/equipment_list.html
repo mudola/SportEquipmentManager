@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Equipment List - Sport Equipment MS{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-box-seam"></i> Equipment Inventory</h2>
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('add_equipment') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Add Equipment
+        </a>
+        {% endif %}
+    </div>
+    
+    <div class="card mb-3">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('equipment_list') }}" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" name="search" placeholder="Search by name..." value="{{ search }}">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="category">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="condition">
+                        <option value="">All Conditions</option>
+                        {% for cond in conditions %}
+                        <option value="{{ cond }}" {% if condition_filter == cond %}selected{% endif %}>{{ cond }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            {% if equipment %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Condition</th>
+                            <th class="text-center">Total Quantity</th>
+                            <th class="text-center">Available</th>
+                            <th class="text-center">Issued</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eq in equipment %}
+                        <tr>
+                            <td><strong>{{ eq.name }}</strong></td>
+                            <td><span class="badge bg-info">{{ eq.category }}</span></td>
+                            <td>
+                                {% if eq.condition == 'Excellent' %}
+                                <span class="badge bg-success">{{ eq.condition }}</span>
+                                {% elif eq.condition == 'Good' %}
+                                <span class="badge bg-primary">{{ eq.condition }}</span>
+                                {% elif eq.condition == 'Fair' %}
+                                <span class="badge bg-warning">{{ eq.condition }}</span>
+                                {% else %}
+                                <span class="badge bg-danger">{{ eq.condition }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">{{ eq.quantity }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-success">{{ eq.available }}</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-warning text-dark">{{ eq.issued }}</span>
+                            </td>
+                            <td class="text-center">
+                                {% if current_user.role == 'admin' %}
+                                <a href="{{ url_for('edit_equipment', eq_id=eq.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form method="POST" action="{{ url_for('delete_equipment', eq_id=eq.id) }}" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this equipment?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted">View Only</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted text-center my-4">No equipment found</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Issue Equipment - Sport Equipment MS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="bi bi-box-arrow-right"></i> Issue Equipment</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('issue_equipment') }}">
+                        <div class="mb-3">
+                            <label for="equipment_id" class="form-label">Equipment *</label>
+                            <select class="form-select" id="equipment_id" name="equipment_id" required onchange="updateAvailability()">
+                                <option value="">Select Equipment</option>
+                                {% for eq in equipment %}
+                                <option value="{{ eq.id }}" data-available="{{ eq.available }}">
+                                    {{ eq.name }} (Available: {{ eq.available }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="quantity" class="form-label">Quantity *</label>
+                            <input type="number" class="form-control" id="quantity" name="quantity" min="1" value="1" required>
+                            <small class="text-muted" id="availability-msg"></small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="recipient_type" class="form-label">Recipient Type *</label>
+                            <select class="form-select" id="recipient_type" name="recipient_type" required>
+                                <option value="">Select Type</option>
+                                <option value="Student">Student</option>
+                                <option value="Teacher">Teacher</option>
+                                <option value="Team">Team</option>
+                                <option value="Department">Department</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="issued_to" class="form-label">Issued To *</label>
+                            <input type="text" class="form-control" id="issued_to" name="issued_to" placeholder="Enter name" required>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="issue_date" class="form-label">Issue Date *</label>
+                                <input type="date" class="form-control" id="issue_date" name="issue_date" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="expected_return" class="form-label">Expected Return Date *</label>
+                                <input type="date" class="form-control" id="expected_return" name="expected_return" required>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Issue Equipment
+                            </button>
+                            <a href="{{ url_for('issue_list') }}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('issue_date').valueAsDate = new Date();
+    
+    function updateAvailability() {
+        const select = document.getElementById('equipment_id');
+        const option = select.options[select.selectedIndex];
+        const available = option.getAttribute('data-available');
+        const quantityInput = document.getElementById('quantity');
+        const msg = document.getElementById('availability-msg');
+        
+        if (available) {
+            quantityInput.max = available;
+            msg.textContent = `Available quantity: ${available}`;
+        }
+    }
+</script>
+{% endblock %}

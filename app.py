@@ -1,0 +1,458 @@
+from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime, timedelta
+from functools import wraps
+import os
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = os.environ.get('SESSION_SECRET', 'dev-secret-key-change-in-production')
+
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+users = {
+    'admin': {
+        'id': 'admin',
+        'username': 'admin',
+        'password': generate_password_hash('admin123'),
+        'role': 'admin',
+        'full_name': 'System Administrator'
+    }
+}
+
+equipment_data = {}
+issued_equipment = {}
+activity_logs = []
+next_equipment_id = 1
+next_issue_id = 1
+
+CATEGORIES = ['Balls', 'Rackets', 'Jerseys', 'Protective Gear', 'Training Equipment']
+CONDITIONS = ['Excellent', 'Good', 'Fair', 'Poor', 'Damaged']
+
+class User(UserMixin):
+    def __init__(self, user_id, username, role, full_name):
+        self.id = user_id
+        self.username = username
+        self.role = role
+        self.full_name = full_name
+
+@login_manager.user_loader
+def load_user(user_id):
+    if user_id in users:
+        user_data = users[user_id]
+        return User(user_data['id'], user_data['username'], user_data['role'], user_data['full_name'])
+    return None
+
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not current_user.is_authenticated or current_user.role != 'admin':
+            flash('Access denied. Administrator privileges required.', 'danger')
+            return redirect(url_for('dashboard'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+def log_activity(action, details, user):
+    activity_logs.append({
+        'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'user': user,
+        'action': action,
+        'details': details
+    })
+
+@app.route('/')
+def index():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    return redirect(url_for('login'))
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        if username in users and check_password_hash(users[username]['password'], password):
+            user_data = users[username]
+            user = User(user_data['id'], user_data['username'], user_data['role'], user_data['full_name'])
+            login_user(user)
+            log_activity('Login', f'{user_data["full_name"]} logged in', user_data['full_name'])
+            flash(f'Welcome, {user_data["full_name"]}!', 'success')
+            return redirect(url_for('dashboard'))
+        else:
+            flash('Invalid username or password', 'danger')
+    
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    log_activity('Logout', f'{current_user.full_name} logged out', current_user.full_name)
+    logout_user()
+    flash('You have been logged out successfully', 'info')
+    return redirect(url_for('login'))
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    total_equipment = len(equipment_data)
+    total_quantity = sum(eq['quantity'] for eq in equipment_data.values())
+    available_quantity = sum(eq['quantity'] - eq.get('issued', 0) for eq in equipment_data.values())
+    total_issued = len([iss for iss in issued_equipment.values() if iss['status'] == 'issued'])
+    
+    category_stats = {}
+    for eq in equipment_data.values():
+        cat = eq['category']
+        if cat not in category_stats:
+            category_stats[cat] = {'total': 0, 'available': 0}
+        category_stats[cat]['total'] += eq['quantity']
+        category_stats[cat]['available'] += eq['quantity'] - eq.get('issued', 0)
+    
+    recent_activities = activity_logs[-10:][::-1]
+    
+    overdue_count = 0
+    today = datetime.now().date()
+    for iss in issued_equipment.values():
+        if iss['status'] == 'issued':
+            expected_return = datetime.strptime(iss['expected_return'], '%Y-%m-%d').date()
+            if expected_return < today:
+                overdue_count += 1
+    
+    return render_template('dashboard.html', 
+                         total_equipment=total_equipment,
+                         total_quantity=total_quantity,
+                         available_quantity=available_quantity,
+                         total_issued=total_issued,
+                         category_stats=category_stats,
+                         recent_activities=recent_activities,
+                         overdue_count=overdue_count)
+
+@app.route('/equipment')
+@login_required
+def equipment_list():
+    search = request.args.get('search', '')
+    category_filter = request.args.get('category', '')
+    condition_filter = request.args.get('condition', '')
+    
+    filtered_equipment = []
+    for eq_id, eq in equipment_data.items():
+        if search and search.lower() not in eq['name'].lower():
+            continue
+        if category_filter and eq['category'] != category_filter:
+            continue
+        if condition_filter and eq['condition'] != condition_filter:
+            continue
+        
+        eq_copy = eq.copy()
+        eq_copy['id'] = eq_id
+        eq_copy['available'] = eq['quantity'] - eq.get('issued', 0)
+        filtered_equipment.append(eq_copy)
+    
+    return render_template('equipment_list.html', 
+                         equipment=filtered_equipment,
+                         categories=CATEGORIES,
+                         conditions=CONDITIONS,
+                         search=search,
+                         category_filter=category_filter,
+                         condition_filter=condition_filter)
+
+@app.route('/equipment/add', methods=['GET', 'POST'])
+@login_required
+def add_equipment():
+    if current_user.role == 'storekeeper':
+        flash('You do not have permission to add equipment', 'danger')
+        return redirect(url_for('equipment_list'))
+    
+    if request.method == 'POST':
+        global next_equipment_id
+        
+        name = request.form.get('name')
+        category = request.form.get('category')
+        condition = request.form.get('condition')
+        quantity = int(request.form.get('quantity'))
+        
+        equipment_data[str(next_equipment_id)] = {
+            'name': name,
+            'category': category,
+            'condition': condition,
+            'quantity': quantity,
+            'issued': 0
+        }
+        
+        log_activity('Equipment Added', f'{name} - Quantity: {quantity}', current_user.full_name)
+        flash(f'Equipment "{name}" added successfully!', 'success')
+        next_equipment_id += 1
+        return redirect(url_for('equipment_list'))
+    
+    return render_template('add_equipment.html', categories=CATEGORIES, conditions=CONDITIONS)
+
+@app.route('/equipment/edit/<eq_id>', methods=['GET', 'POST'])
+@login_required
+def edit_equipment(eq_id):
+    if current_user.role == 'storekeeper':
+        flash('You do not have permission to edit equipment', 'danger')
+        return redirect(url_for('equipment_list'))
+    
+    if eq_id not in equipment_data:
+        flash('Equipment not found', 'danger')
+        return redirect(url_for('equipment_list'))
+    
+    if request.method == 'POST':
+        equipment_data[eq_id]['name'] = request.form.get('name')
+        equipment_data[eq_id]['category'] = request.form.get('category')
+        equipment_data[eq_id]['condition'] = request.form.get('condition')
+        equipment_data[eq_id]['quantity'] = int(request.form.get('quantity'))
+        
+        log_activity('Equipment Updated', f'{equipment_data[eq_id]["name"]} updated', current_user.full_name)
+        flash('Equipment updated successfully!', 'success')
+        return redirect(url_for('equipment_list'))
+    
+    equipment = equipment_data[eq_id].copy()
+    equipment['id'] = eq_id
+    return render_template('edit_equipment.html', equipment=equipment, categories=CATEGORIES, conditions=CONDITIONS)
+
+@app.route('/equipment/delete/<eq_id>', methods=['POST'])
+@login_required
+@admin_required
+def delete_equipment(eq_id):
+    if eq_id in equipment_data:
+        name = equipment_data[eq_id]['name']
+        del equipment_data[eq_id]
+        log_activity('Equipment Deleted', f'{name} removed from system', current_user.full_name)
+        flash('Equipment deleted successfully!', 'success')
+    return redirect(url_for('equipment_list'))
+
+@app.route('/issue')
+@login_required
+def issue_list():
+    status_filter = request.args.get('status', '')
+    
+    issues = []
+    for iss_id, iss in issued_equipment.items():
+        if status_filter and iss['status'] != status_filter:
+            continue
+        
+        iss_copy = iss.copy()
+        iss_copy['id'] = iss_id
+        
+        if iss['status'] == 'issued':
+            expected_return = datetime.strptime(iss['expected_return'], '%Y-%m-%d').date()
+            today = datetime.now().date()
+            if expected_return < today:
+                iss_copy['overdue'] = True
+            else:
+                iss_copy['overdue'] = False
+        
+        issues.append(iss_copy)
+    
+    issues.sort(key=lambda x: x['issue_date'], reverse=True)
+    
+    return render_template('issue_list.html', issues=issues, status_filter=status_filter)
+
+@app.route('/issue/new', methods=['GET', 'POST'])
+@login_required
+def issue_equipment():
+    if request.method == 'POST':
+        global next_issue_id
+        
+        eq_id = request.form.get('equipment_id')
+        issued_to = request.form.get('issued_to')
+        recipient_type = request.form.get('recipient_type')
+        issue_date = request.form.get('issue_date')
+        expected_return = request.form.get('expected_return')
+        quantity = int(request.form.get('quantity', 1))
+        
+        if eq_id not in equipment_data:
+            flash('Equipment not found', 'danger')
+            return redirect(url_for('issue_equipment'))
+        
+        equipment = equipment_data[eq_id]
+        available = equipment['quantity'] - equipment.get('issued', 0)
+        
+        if quantity > available:
+            flash(f'Insufficient quantity available. Only {available} units available.', 'danger')
+            return redirect(url_for('issue_equipment'))
+        
+        issued_equipment[str(next_issue_id)] = {
+            'equipment_id': eq_id,
+            'equipment_name': equipment['name'],
+            'issued_to': issued_to,
+            'recipient_type': recipient_type,
+            'issue_date': issue_date,
+            'expected_return': expected_return,
+            'quantity': quantity,
+            'status': 'issued',
+            'issued_by': current_user.full_name
+        }
+        
+        equipment_data[eq_id]['issued'] = equipment_data[eq_id].get('issued', 0) + quantity
+        
+        log_activity('Equipment Issued', 
+                    f'{equipment["name"]} ({quantity} units) to {issued_to}', 
+                    current_user.full_name)
+        flash(f'Equipment issued successfully to {issued_to}!', 'success')
+        next_issue_id += 1
+        return redirect(url_for('issue_list'))
+    
+    available_equipment = []
+    for eq_id, eq in equipment_data.items():
+        available = eq['quantity'] - eq.get('issued', 0)
+        if available > 0:
+            eq_copy = eq.copy()
+            eq_copy['id'] = eq_id
+            eq_copy['available'] = available
+            available_equipment.append(eq_copy)
+    
+    return render_template('issue_equipment.html', equipment=available_equipment)
+
+@app.route('/issue/return/<iss_id>', methods=['GET', 'POST'])
+@login_required
+def return_equipment(iss_id):
+    if iss_id not in issued_equipment:
+        flash('Issue record not found', 'danger')
+        return redirect(url_for('issue_list'))
+    
+    if issued_equipment[iss_id]['status'] == 'returned':
+        flash('This equipment has already been returned', 'warning')
+        return redirect(url_for('issue_list'))
+    
+    if request.method == 'POST':
+        return_date = request.form.get('return_date')
+        condition = request.form.get('condition')
+        notes = request.form.get('notes', '')
+        
+        issue = issued_equipment[iss_id]
+        eq_id = issue['equipment_id']
+        
+        issued_equipment[iss_id]['status'] = 'returned'
+        issued_equipment[iss_id]['return_date'] = return_date
+        issued_equipment[iss_id]['return_condition'] = condition
+        issued_equipment[iss_id]['return_notes'] = notes
+        issued_equipment[iss_id]['returned_by'] = current_user.full_name
+        
+        equipment_data[eq_id]['issued'] = equipment_data[eq_id].get('issued', 0) - issue['quantity']
+        equipment_data[eq_id]['condition'] = condition
+        
+        log_activity('Equipment Returned', 
+                    f'{issue["equipment_name"]} ({issue["quantity"]} units) from {issue["issued_to"]}', 
+                    current_user.full_name)
+        flash('Equipment returned successfully!', 'success')
+        return redirect(url_for('issue_list'))
+    
+    issue = issued_equipment[iss_id].copy()
+    issue['id'] = iss_id
+    return render_template('return_equipment.html', issue=issue, conditions=CONDITIONS)
+
+@app.route('/users')
+@login_required
+@admin_required
+def user_list():
+    user_list = []
+    for user_id, user_data in users.items():
+        user_list.append({
+            'id': user_id,
+            'username': user_data['username'],
+            'full_name': user_data['full_name'],
+            'role': user_data['role']
+        })
+    return render_template('user_list.html', users=user_list)
+
+@app.route('/users/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_user():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        full_name = request.form.get('full_name')
+        password = request.form.get('password')
+        role = request.form.get('role')
+        
+        if username in users:
+            flash('Username already exists', 'danger')
+            return redirect(url_for('add_user'))
+        
+        users[username] = {
+            'id': username,
+            'username': username,
+            'password': generate_password_hash(password),
+            'role': role,
+            'full_name': full_name
+        }
+        
+        log_activity('User Created', f'{full_name} ({role}) added to system', current_user.full_name)
+        flash(f'User {username} created successfully!', 'success')
+        return redirect(url_for('user_list'))
+    
+    return render_template('add_user.html')
+
+@app.route('/users/delete/<user_id>', methods=['POST'])
+@login_required
+@admin_required
+def delete_user(user_id):
+    if user_id == 'admin':
+        flash('Cannot delete the admin account', 'danger')
+        return redirect(url_for('user_list'))
+    
+    if user_id in users:
+        full_name = users[user_id]['full_name']
+        del users[user_id]
+        log_activity('User Deleted', f'{full_name} removed from system', current_user.full_name)
+        flash('User deleted successfully!', 'success')
+    
+    return redirect(url_for('user_list'))
+
+@app.route('/reports')
+@login_required
+def reports():
+    total_equipment = len(equipment_data)
+    total_issued = len([iss for iss in issued_equipment.values() if iss['status'] == 'issued'])
+    total_returned = len([iss for iss in issued_equipment.values() if iss['status'] == 'returned'])
+    
+    category_report = {}
+    for eq in equipment_data.values():
+        cat = eq['category']
+        if cat not in category_report:
+            category_report[cat] = {'count': 0, 'total_qty': 0, 'available_qty': 0, 'issued_qty': 0}
+        category_report[cat]['count'] += 1
+        category_report[cat]['total_qty'] += eq['quantity']
+        category_report[cat]['issued_qty'] += eq.get('issued', 0)
+        category_report[cat]['available_qty'] += eq['quantity'] - eq.get('issued', 0)
+    
+    condition_report = {}
+    for eq in equipment_data.values():
+        cond = eq['condition']
+        if cond not in condition_report:
+            condition_report[cond] = 0
+        condition_report[cond] += 1
+    
+    overdue_issues = []
+    today = datetime.now().date()
+    for iss_id, iss in issued_equipment.items():
+        if iss['status'] == 'issued':
+            expected_return = datetime.strptime(iss['expected_return'], '%Y-%m-%d').date()
+            if expected_return < today:
+                iss_copy = iss.copy()
+                iss_copy['id'] = iss_id
+                iss_copy['days_overdue'] = (today - expected_return).days
+                overdue_issues.append(iss_copy)
+    
+    return render_template('reports.html',
+                         total_equipment=total_equipment,
+                         total_issued=total_issued,
+                         total_returned=total_returned,
+                         category_report=category_report,
+                         condition_report=condition_report,
+                         overdue_issues=overdue_issues)
+
+@app.route('/activity-logs')
+@login_required
+def activity_log_view():
+    return render_template('activity_logs.html', logs=activity_logs[::-1])
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=True)

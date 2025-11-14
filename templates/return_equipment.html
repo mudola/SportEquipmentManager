@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Return Equipment - Sport Equipment MS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0"><i class="bi bi-box-arrow-in-left"></i> Return Equipment</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <h6>Issue Details:</h6>
+                        <p class="mb-1"><strong>Equipment:</strong> {{ issue.equipment_name }}</p>
+                        <p class="mb-1"><strong>Issued To:</strong> {{ issue.issued_to }} ({{ issue.recipient_type }})</p>
+                        <p class="mb-1"><strong>Quantity:</strong> {{ issue.quantity }}</p>
+                        <p class="mb-1"><strong>Issue Date:</strong> {{ issue.issue_date }}</p>
+                        <p class="mb-0"><strong>Expected Return:</strong> {{ issue.expected_return }}</p>
+                    </div>
+                    
+                    <form method="POST" action="{{ url_for('return_equipment', iss_id=issue.id) }}">
+                        <div class="mb-3">
+                            <label for="return_date" class="form-label">Return Date *</label>
+                            <input type="date" class="form-control" id="return_date" name="return_date" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="condition" class="form-label">Equipment Condition *</label>
+                            <select class="form-select" id="condition" name="condition" required>
+                                {% for cond in conditions %}
+                                <option value="{{ cond }}">{{ cond }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notes</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Any observations or comments..."></textarea>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Process Return
+                            </button>
+                            <a href="{{ url_for('issue_list') }}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('return_date').valueAsDate = new Date();
+</script>
+{% endblock %}
