@@ -1,0 +1,213 @@
+Development of a Sport Equipment Management System
+
+2. Objective
+
+The objective of this project is to develop a centralized digital platform for managing sports equipment within the institution. The system will allow efficient recording, issuing, returning, and tracking of sports equipment while enabling accurate inventory management, accountability, and data-driven reporting.
+
+3. Functional Requirements
+User Roles
+
+The system will consist of two user roles:
+
+1. Administrator
+
+The Administrator has full system privileges, including:
+
+Managing system users
+
+Adding and updating all equipment records
+
+Managing equipment categories and conditions
+
+Viewing, generating, and exporting all reports
+
+Overriding or approving storekeeper tasks
+
+System configuration, backups, and overall control
+
+2. Storekeeper
+
+The Storekeeper is responsible for day-to-day equipment handling. Their permissions include:
+
+Issuing equipment
+
+Recording returns
+
+Updating equipment condition upon return
+
+Viewing inventory and equipment categories
+
+Generating standard reports (read-only access)
+
+Adding new equipment (optional / configurable by admin)
+
+The Administrator can expand or limit Storekeeper permissions as needed.
+
+3.1 Main Functionalities
+A) Equipment Management
+
+Admin: Full access
+Storekeeper: View-only (optional add rights)
+
+Functionalities include:
+
+Add new equipment (Name, Category, Condition, Quantity)
+
+Update or edit equipment records
+
+Mark items as damaged, lost, obsolete
+
+Categorize items into predefined groups such as:
+
+Balls
+
+Rackets
+
+Jerseys
+
+Protective Gear
+
+Training Equipment
+
+B) Issuing Equipment
+
+Admin & Storekeeper
+
+The system will allow:
+
+Recording issued items with details:
+
+Item name
+
+Issued to (student, teacher, team, department)
+
+Date issued
+
+Expected return date
+
+Tracking equipment returns
+
+Updating item condition on return
+
+Automatic adjustment of equipment quantity
+
+C) Reporting and Analytics
+
+Admin: Full access
+Storekeeper: View-only access
+
+Reports generated include:
+
+Daily/weekly/monthly issued equipment
+
+Returned items
+
+Current inventory by category
+
+Damaged, lost, and obsolete items
+
+Export options:
+
+PDF
+
+Excel (XLSX)
+
+D) Dashboard Overview
+
+Both roles can view; Admin sees extended version
+
+Dashboard features:
+
+Total number of equipment items
+
+Current stock levels
+
+Recent issue/return activity
+
+Summary by categories
+
+Condition status breakdown
+
+Alerts for low stock or overdue returns
+
+4. Technical Requirements
+4.1 Development Approach
+
+Custom-built web-based application.
+
+4.2 Recommended Technology Stack
+Component	Technology
+Frontend	HTML, CSS, Bootstrap, or React
+Backend	Python (Flask)
+Database	MySQL or PostgreSQL
+Reports	ReportLab, Pandas, Excel generators
+4.3 System Modules
+1. Authentication & User Management Module
+
+Admin login + Storekeeper login
+
+Role-based access control
+
+Password encryption
+
+Password reset functionality
+
+2. Equipment Management Module
+
+Add/edit/delete equipment
+
+Categorization
+
+Condition tracking
+
+Quantity updates
+
+3. Issuing & Return Module
+
+Record issuance
+
+Return tracking
+
+Auto quantity adjustment
+
+Overdue alerts
+
+4. Reporting Module
+
+Summary reports
+
+Detailed equipment logs
+
+Export (PDF/Excel)
+
+5. Dashboard Module
+
+Stock statistics
+
+Category breakdown
+
+Recent activity
+
+5. Additional System Features
+
+Mobile-responsive interface
+
+Search and filter by name, category, or condition
+
+Backup and restore options
+
+Activity logs (tracking who issued/returned items)
+
+Notifications for low stock or overdue returns
+
+6. Expected Outcomes
+
+Smooth coordination between Admin and Storekeeper
+
+Reduced loss and mismanagement of equipment
+
+Transparent and traceable transactions
+
+Faster, more accurate reporting
+
+Centralized and secure inventory system

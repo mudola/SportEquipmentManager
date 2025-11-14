@@ -1,0 +1,50 @@
+Project Specifications Document: Sport Equipment Management System
+Project Title: Development of a Sport Equipment Management System
+Objective: To develop a centralized system for managing sports equipment within the
+institution. The system will enable the admin to record, issue, and monitor equipment
+efficiently, ensuring accurate inventory tracking and accountability.
+1. Functional Requirements
+User Role: Administrator
+The Admin is the sole system user and is responsible for all operations, including adding
+new equipment, issuing items, updating status, and generating reports.
+• Main Functionalities:
+a) Equipment Management:
+o Add new equipment details (Name, Category, Condition, Quantity)
+o Update existing equipment records
+o Remove or mark obsolete/damaged items
+o Categorize equipment (e.g., Balls, Rackets, Jerseys, Protective Gear)
+b) Issuing Equipment:
+o Record issued equipment (Item name, issued to, Date issued, Expected return date)
+o Track returned items and update equipment condition/status
+o Automatically adjust available quantity after issue or return
+c) Reporting and Analytics:
+o Generate daily, weekly, or monthly reports on:
+o Equipment issued and returned
+o Available inventory
+o Damaged or lost items
+o Export reports (PDF or Excel)
+d) Dashboard Overview:
+o Total number of equipment items
+o Current available stock
+o Recent issue and return activities
+o Summary of equipment status by category
+2. Technical Requirements
+Development Option: Custom-Built System
+Recommended Tech Stack:
+o Frontend: HTML, CSS, Bootstrap, or React
+o Backend: Python (Flask)
+o Database: MySQL or PostgreSQL
+• Modules to Develop:
+o Authentication Module – Admin login and secure access with password reset
+functionality
+o Equipment Management Module – Add, edit, or delete equipment records,
+categorization, and condition tracking
+o Issuing and Return Module – Record issuance details, track returns, and update
+inventory.
+o Reporting Module – Generate summarized and detailed reports with export/print
+options
+o Dashboard Module – Visual representation of equipment statistics and stock levels
+• Additional Features:
+o Mobile-responsive design
+o Search and filter equipment by category or condition
+o Backup and restore capability
