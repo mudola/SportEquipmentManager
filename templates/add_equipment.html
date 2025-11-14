@@ -19,12 +19,31 @@
 
                         <div class="mb-3">
                             <label for="category" class="form-label">Category *</label>
-                            <select class="form-select" id="category" name="category" required>
+                            <select class="form-select" id="category" name="category" required onchange="updateSubcategories()">
                                 <option value="">Select Category</option>
                                 {% for cat in categories %}
                                 <option value="{{ cat }}">{{ cat }}</option>
                                 {% endfor %}
                             </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="subcategory" class="form-label">Subcategory (Optional)</label>
+                            <select class="form-select" id="subcategory" name="subcategory">
+                                <option value="">Select Subcategory</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="tags" class="form-label">Tags (Optional)</label>
+                            <div class="form-check-group">
+                                {% for tag in tags %}
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" name="tags" value="{{ tag }}" id="tag_{{ loop.index }}">
+                                    <label class="form-check-label" for="tag_{{ loop.index }}">{{ tag }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -75,4 +94,27 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+const subcategories = {{ categories|tojson }};
+
+function updateSubcategories() {
+    const category = document.getElementById('category').value;
+    const subcategorySelect = document.getElementById('subcategory');
+    
+    subcategorySelect.innerHTML = '<option value="">Select Subcategory</option>';
+    
+    if (category && subcategories[category]) {
+        subcategories[category].forEach(sub => {
+            const option = document.createElement('option');
+            option.value = sub;
+            option.textContent = sub;
+            subcategorySelect.appendChild(option);
+        });
+    }
+}
+</script>
 {% endblock %}

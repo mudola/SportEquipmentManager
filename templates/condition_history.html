@@ -1,0 +1,71 @@
+
+{% extends "base_auth.html" %}
+
+{% block title %}Condition History - Sport Equipment MS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0"><i class="bi bi-clock-history"></i> Condition History</h4>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h5>{{ equipment.name }}</h5>
+                        <p class="text-muted mb-1"><strong>Category:</strong> {{ equipment.category }}</p>
+                        {% if equipment.get('subcategory') %}
+                        <p class="text-muted mb-1"><strong>Subcategory:</strong> {{ equipment.subcategory }}</p>
+                        {% endif %}
+                        <p class="text-muted mb-1"><strong>Current Condition:</strong> 
+                            <span class="badge bg-primary">{{ equipment.condition }}</span>
+                        </p>
+                        {% if equipment.get('damaged_lost_count', 0) > 0 %}
+                        <p class="text-muted mb-1"><strong>Damaged/Lost Units:</strong> 
+                            <span class="badge bg-warning">{{ equipment.damaged_lost_count }}</span>
+                        </p>
+                        {% endif %}
+                    </div>
+
+                    <hr>
+
+                    <h6>Condition Change History:</h6>
+                    {% if history %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>From</th>
+                                    <th>To</th>
+                                    <th>Changed By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for change in history %}
+                                <tr>
+                                    <td>{{ change.timestamp }}</td>
+                                    <td><span class="badge bg-secondary">{{ change.old_condition }}</span></td>
+                                    <td><span class="badge bg-primary">{{ change.new_condition }}</span></td>
+                                    <td>{{ change.changed_by }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center">No condition changes recorded yet.</p>
+                    {% endif %}
+
+                    <div class="mt-3">
+                        <a href="{{ url_for('equipment_list') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Back to Equipment List
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

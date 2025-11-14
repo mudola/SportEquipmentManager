@@ -25,11 +25,19 @@ users = {
 equipment_data = {}
 issued_equipment = {}
 activity_logs = []
+condition_history = {}
 next_equipment_id = 1
 next_issue_id = 1
 
-CATEGORIES = ['Balls', 'Rackets', 'Jerseys', 'Protective Gear', 'Training Equipment']
-CONDITIONS = ['Excellent', 'Good', 'Fair', 'Poor', 'Damaged']
+CATEGORIES = {
+    'Balls': ['Football', 'Basketball', 'Volleyball', 'Tennis Ball', 'Cricket Ball'],
+    'Rackets': ['Tennis Racket', 'Badminton Racket', 'Table Tennis Racket'],
+    'Jerseys': ['Football Jersey', 'Basketball Jersey', 'Training Jersey'],
+    'Protective Gear': ['Helmet', 'Knee Pads', 'Elbow Pads', 'Shin Guards'],
+    'Training Equipment': ['Cones', 'Hurdles', 'Resistance Bands', 'Weights']
+}
+TAGS = ['Indoor', 'Outdoor', 'Training', 'Competition', 'Professional', 'Beginner']
+CONDITIONS = ['Excellent', 'Good', 'Fair', 'Poor', 'Damaged', 'Lost']
 LOW_STOCK_THRESHOLD = 5
 
 class User(UserMixin):
@@ -62,6 +70,24 @@ def log_activity(action, details, user):
         'action': action,
         'details': details
     })
+
+def track_condition_change(eq_id, old_condition, new_condition, user):
+    if eq_id not in condition_history:
+        condition_history[eq_id] = []
+    
+    condition_history[eq_id].append({
+        'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'old_condition': old_condition,
+        'new_condition': new_condition,
+        'changed_by': user
+    })
+    
+    # Auto-adjust quantity if damaged or lost
+    if new_condition in ['Damaged', 'Lost']:
+        equipment_data[eq_id]['damaged_lost_count'] = equipment_data[eq_id].get('damaged_lost_count', 0) + 1
+        log_activity('Auto-Adjustment', 
+                    f'{equipment_data[eq_id]["name"]} marked as {new_condition} - tracking affected units',
+                    user)
 
 @app.route('/')
 def index():
@@ -187,31 +213,42 @@ def add_equipment():
         
         name = request.form.get('name')
         category = request.form.get('category')
+        subcategory = request.form.get('subcategory', '')
         condition = request.form.get('condition')
         quantity = int(request.form.get('quantity'))
         brand = request.form.get('brand', '')
         purchase_date = request.form.get('purchase_date', '')
         serial_number = request.form.get('serial_number', '')
         min_stock_level = int(request.form.get('min_stock_level', LOW_STOCK_THRESHOLD))
+        tags = request.form.getlist('tags')
         
-        equipment_data[str(next_equipment_id)] = {
+        eq_id = str(next_equipment_id)
+        equipment_data[eq_id] = {
             'name': name,
             'category': category,
+            'subcategory': subcategory,
             'condition': condition,
             'quantity': quantity,
             'issued': 0,
             'brand': brand,
             'purchase_date': purchase_date,
             'serial_number': serial_number,
-            'min_stock_level': min_stock_level
+            'min_stock_level': min_stock_level,
+            'tags': tags,
+            'damaged_lost_count': 0,
+            'added_by': current_user.full_name,
+            'added_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         }
+        
+        # Track initial condition
+        track_condition_change(eq_id, 'New', condition, current_user.full_name)
         
         log_activity('Equipment Added', f'{name} - Quantity: {quantity}', current_user.full_name)
         flash(f'Equipment "{name}" added successfully!', 'success')
         next_equipment_id += 1
         return redirect(url_for('equipment_list'))
     
-    return render_template('add_equipment.html', categories=CATEGORIES, conditions=CONDITIONS)
+    return render_template('add_equipment.html', categories=CATEGORIES, tags=TAGS, conditions=CONDITIONS)
 
 @app.route('/equipment/edit/<eq_id>', methods=['GET', 'POST'])
 @login_required
@@ -225,14 +262,25 @@ def edit_equipment(eq_id):
         return redirect(url_for('equipment_list'))
     
     if request.method == 'POST':
+        old_condition = equipment_data[eq_id]['condition']
+        new_condition = request.form.get('condition')
+        
         equipment_data[eq_id]['name'] = request.form.get('name')
         equipment_data[eq_id]['category'] = request.form.get('category')
-        equipment_data[eq_id]['condition'] = request.form.get('condition')
+        equipment_data[eq_id]['subcategory'] = request.form.get('subcategory', '')
+        equipment_data[eq_id]['condition'] = new_condition
         equipment_data[eq_id]['quantity'] = int(request.form.get('quantity'))
         equipment_data[eq_id]['brand'] = request.form.get('brand', '')
         equipment_data[eq_id]['purchase_date'] = request.form.get('purchase_date', '')
         equipment_data[eq_id]['serial_number'] = request.form.get('serial_number', '')
         equipment_data[eq_id]['min_stock_level'] = int(request.form.get('min_stock_level', LOW_STOCK_THRESHOLD))
+        equipment_data[eq_id]['tags'] = request.form.getlist('tags')
+        equipment_data[eq_id]['last_edited_by'] = current_user.full_name
+        equipment_data[eq_id]['last_edited_date'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        
+        # Track condition change
+        if old_condition != new_condition:
+            track_condition_change(eq_id, old_condition, new_condition, current_user.full_name)
         
         log_activity('Equipment Updated', f'{equipment_data[eq_id]["name"]} updated', current_user.full_name)
         flash('Equipment updated successfully!', 'success')
@@ -240,7 +288,7 @@ def edit_equipment(eq_id):
     
     equipment = equipment_data[eq_id].copy()
     equipment['id'] = eq_id
-    return render_template('edit_equipment.html', equipment=equipment, categories=CATEGORIES, conditions=CONDITIONS)
+    return render_template('edit_equipment.html', equipment=equipment, categories=CATEGORIES, tags=TAGS, conditions=CONDITIONS)
 
 @app.route('/equipment/delete/<eq_id>', methods=['POST'])
 @login_required
@@ -249,9 +297,89 @@ def delete_equipment(eq_id):
     if eq_id in equipment_data:
         name = equipment_data[eq_id]['name']
         del equipment_data[eq_id]
+        if eq_id in condition_history:
+            del condition_history[eq_id]
         log_activity('Equipment Deleted', f'{name} removed from system', current_user.full_name)
         flash('Equipment deleted successfully!', 'success')
     return redirect(url_for('equipment_list'))
+
+@app.route('/equipment/bulk-upload', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def bulk_upload():
+    if request.method == 'POST':
+        if 'file' not in request.files:
+            flash('No file selected', 'danger')
+            return redirect(url_for('bulk_upload'))
+        
+        file = request.files['file']
+        if file.filename == '':
+            flash('No file selected', 'danger')
+            return redirect(url_for('bulk_upload'))
+        
+        if not file.filename.endswith(('.xlsx', '.xls', '.csv')):
+            flash('Invalid file format. Please upload Excel or CSV file.', 'danger')
+            return redirect(url_for('bulk_upload'))
+        
+        try:
+            import pandas as pd
+            global next_equipment_id
+            
+            if file.filename.endswith('.csv'):
+                df = pd.read_csv(file)
+            else:
+                df = pd.read_excel(file)
+            
+            required_columns = ['name', 'category', 'condition', 'quantity']
+            if not all(col in df.columns for col in required_columns):
+                flash(f'Missing required columns. Required: {", ".join(required_columns)}', 'danger')
+                return redirect(url_for('bulk_upload'))
+            
+            count = 0
+            for _, row in df.iterrows():
+                eq_id = str(next_equipment_id)
+                equipment_data[eq_id] = {
+                    'name': str(row['name']),
+                    'category': str(row['category']),
+                    'subcategory': str(row.get('subcategory', '')),
+                    'condition': str(row['condition']),
+                    'quantity': int(row['quantity']),
+                    'issued': 0,
+                    'brand': str(row.get('brand', '')),
+                    'purchase_date': str(row.get('purchase_date', '')),
+                    'serial_number': str(row.get('serial_number', '')),
+                    'min_stock_level': int(row.get('min_stock_level', LOW_STOCK_THRESHOLD)),
+                    'tags': str(row.get('tags', '')).split(',') if pd.notna(row.get('tags')) else [],
+                    'damaged_lost_count': 0,
+                    'added_by': current_user.full_name,
+                    'added_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                }
+                track_condition_change(eq_id, 'New', str(row['condition']), current_user.full_name)
+                next_equipment_id += 1
+                count += 1
+            
+            log_activity('Bulk Upload', f'{count} equipment items uploaded', current_user.full_name)
+            flash(f'Successfully uploaded {count} equipment items!', 'success')
+            return redirect(url_for('equipment_list'))
+            
+        except Exception as e:
+            flash(f'Error processing file: {str(e)}', 'danger')
+            return redirect(url_for('bulk_upload'))
+    
+    return render_template('bulk_upload.html')
+
+@app.route('/equipment/condition-history/<eq_id>')
+@login_required
+def condition_history_view(eq_id):
+    if eq_id not in equipment_data:
+        flash('Equipment not found', 'danger')
+        return redirect(url_for('equipment_list'))
+    
+    equipment = equipment_data[eq_id].copy()
+    equipment['id'] = eq_id
+    history = condition_history.get(eq_id, [])
+    
+    return render_template('condition_history.html', equipment=equipment, history=history)
 
 @app.route('/issue')
 @login_required

@@ -1,0 +1,83 @@
+
+{% extends "base_auth.html" %}
+
+{% block title %}Bulk Upload - Sport Equipment MS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-file-earmark-spreadsheet"></i> Bulk Equipment Upload</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle"></i> Instructions:</h6>
+                        <ul class="mb-0">
+                            <li>Upload an Excel (.xlsx, .xls) or CSV (.csv) file</li>
+                            <li>Required columns: <strong>name, category, condition, quantity</strong></li>
+                            <li>Optional columns: subcategory, brand, purchase_date, serial_number, min_stock_level, tags (comma-separated)</li>
+                            <li>Download the template below to see the correct format</li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6>Sample Template:</h6>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>name</th>
+                                    <th>category</th>
+                                    <th>subcategory</th>
+                                    <th>condition</th>
+                                    <th>quantity</th>
+                                    <th>brand</th>
+                                    <th>tags</th>
+                                    <th>min_stock_level</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Nike Football</td>
+                                    <td>Balls</td>
+                                    <td>Football</td>
+                                    <td>Excellent</td>
+                                    <td>20</td>
+                                    <td>Nike</td>
+                                    <td>Outdoor,Competition</td>
+                                    <td>5</td>
+                                </tr>
+                                <tr>
+                                    <td>Wilson Basketball</td>
+                                    <td>Balls</td>
+                                    <td>Basketball</td>
+                                    <td>Good</td>
+                                    <td>15</td>
+                                    <td>Wilson</td>
+                                    <td>Indoor,Training</td>
+                                    <td>3</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('bulk_upload') }}" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="file" class="form-label">Select File *</label>
+                            <input type="file" class="form-control" id="file" name="file" accept=".xlsx,.xls,.csv" required>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-upload"></i> Upload Equipment
+                            </button>
+                            <a href="{{ url_for('equipment_list') }}" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
