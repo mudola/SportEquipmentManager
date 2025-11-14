@@ -1,179 +1,227 @@
+
 {% extends "base_auth.html" %}
 
 {% block title %}Dashboard - Sport Equipment MS{% endblock %}
 
-{% block content %}
-<div class="container-fluid">
-    <h2 class="mb-4"><i class="bi bi-speedometer2"></i> Dashboard</h2>
+{% block page_title %}Dashboard{% endblock %}
 
+{% block content %}
+<div class="space-y-6">
+    <!-- Low Stock Alert -->
     {% if low_stock_items %}
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="alert alert-warning">
-                <h5><i class="bi bi-exclamation-triangle"></i> Low Stock Alert</h5>
-                <p class="mb-2">The following items are running low on stock:</p>
-                <ul class="mb-0">
+    <div class="bg-gradient-to-r from-yellow-50 to-orange-50 border-l-4 border-yellow-400 p-4 rounded-lg shadow-sm animate-pulse">
+        <div class="flex items-start">
+            <div class="flex-shrink-0">
+                <i class="bi bi-exclamation-triangle text-yellow-600 text-2xl"></i>
+            </div>
+            <div class="ml-3 flex-1">
+                <h3 class="text-lg font-semibold text-yellow-800 mb-2">Low Stock Alert</h3>
+                <p class="text-sm text-yellow-700 mb-3">The following items are running low on stock:</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                     {% for item in low_stock_items %}
-                    <li><strong>{{ item.name }}</strong>: {{ item.available }} available (min: {{ item.min_level }})</li>
+                    <div class="bg-white rounded-md p-3 border border-yellow-200">
+                        <p class="font-semibold text-gray-800">{{ item.name }}</p>
+                        <p class="text-sm text-gray-600">
+                            <span class="text-red-600 font-bold">{{ item.available }}</span> available 
+                            <span class="text-gray-500">(min: {{ item.min_level }})</span>
+                        </p>
+                    </div>
                     {% endfor %}
-                </ul>
+                </div>
             </div>
         </div>
     </div>
     {% endif %}
 
-    <div class="row">
-        <div class="col-md-3 mb-3">
-            <div class="card stat-card bg-primary text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-subtitle mb-2">Total Equipment Types</h6>
-                            <h2 class="card-title mb-0">{{ total_equipment }}</h2>
-                        </div>
-                        <i class="bi bi-box-seam stat-icon"></i>
-                    </div>
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Total Equipment -->
+        <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform duration-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-blue-100 text-sm font-medium mb-1">Total Equipment</p>
+                    <h3 class="text-4xl font-bold">{{ total_equipment }}</h3>
+                    <p class="text-blue-100 text-xs mt-2">Different types</p>
+                </div>
+                <div class="bg-blue-400/30 rounded-full p-4">
+                    <i class="bi bi-box-seam text-4xl"></i>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-3 mb-3">
-            <div class="card stat-card bg-success text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-subtitle mb-2">Available Stock</h6>
-                            <h2 class="card-title mb-0">{{ available_quantity }}</h2>
-                        </div>
-                        <i class="bi bi-check-circle stat-icon"></i>
-                    </div>
+        <!-- Available Stock -->
+        <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform duration-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-green-100 text-sm font-medium mb-1">Available Stock</p>
+                    <h3 class="text-4xl font-bold">{{ available_quantity }}</h3>
+                    <p class="text-green-100 text-xs mt-2">Ready to use</p>
+                </div>
+                <div class="bg-green-400/30 rounded-full p-4">
+                    <i class="bi bi-check-circle text-4xl"></i>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-3 mb-3">
-            <div class="card stat-card bg-warning text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-subtitle mb-2">Currently Issued</h6>
-                            <h2 class="card-title mb-0">{{ total_issued }}</h2>
-                        </div>
-                        <i class="bi bi-arrow-right-circle stat-icon"></i>
-                    </div>
+        <!-- Currently Issued -->
+        <div class="bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform duration-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-yellow-100 text-sm font-medium mb-1">Currently Issued</p>
+                    <h3 class="text-4xl font-bold">{{ total_issued }}</h3>
+                    <p class="text-yellow-100 text-xs mt-2">In circulation</p>
+                </div>
+                <div class="bg-yellow-400/30 rounded-full p-4">
+                    <i class="bi bi-arrow-right-circle text-4xl"></i>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-3 mb-3">
-            <div class="card stat-card bg-danger text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="card-subtitle mb-2">Overdue Returns</h6>
-                            <h2 class="card-title mb-0">{{ overdue_count }}</h2>
-                        </div>
-                        <i class="bi bi-exclamation-triangle stat-icon"></i>
-                    </div>
+        <!-- Overdue Returns -->
+        <div class="bg-gradient-to-br from-red-500 to-red-600 rounded-xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform duration-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-red-100 text-sm font-medium mb-1">Overdue Returns</p>
+                    <h3 class="text-4xl font-bold">{{ overdue_count }}</h3>
+                    <p class="text-red-100 text-xs mt-2">Need attention</p>
+                </div>
+                <div class="bg-red-400/30 rounded-full p-4">
+                    <i class="bi bi-exclamation-triangle text-4xl"></i>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="row mt-4">
-        <div class="col-md-6 mb-3">
-            <div class="card">
-                <div class="card-header bg-light">
-                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Equipment by Category</h5>
-                </div>
-                <div class="card-body">
-                    {% if category_stats %}
-                    <table class="table table-sm">
-                        <thead>
-                            <tr>
-                                <th>Category</th>
-                                <th class="text-center">Total</th>
-                                <th class="text-center">Available</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for category, stats in category_stats.items() %}
-                            <tr>
-                                <td>{{ category }}</td>
-                                <td class="text-center">{{ stats.total }}</td>
-                                <td class="text-center">
-                                    <span class="badge bg-success">{{ stats.available }}</span>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                    {% else %}
-                    <p class="text-muted text-center">No equipment data available</p>
-                    {% endif %}
-                </div>
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Category Statistics -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="bg-gradient-to-r from-purple-500 to-purple-600 px-6 py-4">
+                <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+                    <i class="bi bi-pie-chart"></i>
+                    Equipment by Category
+                </h3>
             </div>
-        </div>
-
-        <div class="col-md-6 mb-3">
-            <div class="card">
-                <div class="card-header bg-light">
-                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Activities</h5>
-                </div>
-                <div class="card-body">
-                    {% if recent_activities %}
-                    <div class="activity-list">
-                        {% for activity in recent_activities %}
-                        <div class="activity-item">
-                            <div class="d-flex justify-content-between">
-                                <strong>{{ activity.action }}</strong>
-                                <small class="text-muted">{{ activity.timestamp }}</small>
+            <div class="p-6">
+                {% if category_stats %}
+                <div class="space-y-4">
+                    {% for category, stats in category_stats.items() %}
+                    <div class="border-l-4 border-purple-400 pl-4 hover:bg-purple-50 p-3 rounded-r transition-colors">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-semibold text-gray-800">{{ category }}</span>
+                            <span class="text-sm text-gray-500">{{ stats.total }} units</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="flex-1 bg-gray-200 rounded-full h-2">
+                                <div class="bg-gradient-to-r from-purple-400 to-purple-600 h-2 rounded-full transition-all duration-500" 
+                                     style="width: {{ (stats.available / stats.total * 100) if stats.total > 0 else 0 }}%">
+                                </div>
                             </div>
-                            <small class="text-muted">{{ activity.details }}</small>
-                            <small class="text-muted d-block">by {{ activity.user }}</small>
+                            <span class="text-sm font-medium text-green-600 min-w-[80px] text-right">
+                                {{ stats.available }} available
+                            </span>
                         </div>
-                        {% endfor %}
                     </div>
-                    {% else %}
-                    <p class="text-muted text-center">No recent activities</p>
-                    {% endif %}
+                    {% endfor %}
                 </div>
+                {% else %}
+                <div class="text-center py-8">
+                    <i class="bi bi-inbox text-gray-300 text-5xl mb-3"></i>
+                    <p class="text-gray-500">No equipment data available</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Activities -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="bg-gradient-to-r from-indigo-500 to-indigo-600 px-6 py-4">
+                <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+                    <i class="bi bi-clock-history"></i>
+                    Recent Activities
+                </h3>
+            </div>
+            <div class="p-6">
+                {% if recent_activities %}
+                <div class="space-y-3 max-h-96 overflow-y-auto">
+                    {% for activity in recent_activities %}
+                    <div class="border-l-4 border-indigo-300 pl-4 py-2 hover:bg-indigo-50 rounded-r transition-colors">
+                        <div class="flex items-start justify-between mb-1">
+                            <span class="font-semibold text-gray-800 text-sm">{{ activity.action }}</span>
+                            <span class="text-xs text-gray-500 whitespace-nowrap ml-2">{{ activity.timestamp }}</span>
+                        </div>
+                        <p class="text-sm text-gray-600">{{ activity.details }}</p>
+                        <p class="text-xs text-gray-500 mt-1">
+                            <i class="bi bi-person-fill"></i> {{ activity.user }}
+                        </p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-8">
+                    <i class="bi bi-activity text-gray-300 text-5xl mb-3"></i>
+                    <p class="text-gray-500">No recent activities</p>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
 
-    <div class="row mt-3">
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-header bg-light">
-                    <h5 class="mb-0"><i class="bi bi-lightning"></i> Quick Actions</h5>
-                </div>
-                <div class="card-body">
-                    <div class="row">
-                        {% if current_user.role == 'admin' %}
-                        <div class="col-md-3 mb-2">
-                            <a href="{{ url_for('add_equipment') }}" class="btn btn-outline-primary w-100">
-                                <i class="bi bi-plus-circle"></i> Add Equipment
-                            </a>
-                        </div>
-                        {% endif %}
-                        <div class="col-md-3 mb-2">
-                            <a href="{{ url_for('issue_equipment') }}" class="btn btn-outline-success w-100">
-                                <i class="bi bi-box-arrow-right"></i> Issue Equipment
-                            </a>
-                        </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="{{ url_for('equipment_list') }}" class="btn btn-outline-info w-100">
-                                <i class="bi bi-list-ul"></i> View All Equipment
-                            </a>
-                        </div>
-                        <div class="col-md-3 mb-2">
-                            <a href="{{ url_for('reports') }}" class="btn btn-outline-warning w-100">
-                                <i class="bi bi-file-earmark-text"></i> View Reports
-                            </a>
-                        </div>
+    <!-- Quick Actions -->
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="bg-gradient-to-r from-teal-500 to-teal-600 px-6 py-4">
+            <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+                <i class="bi bi-lightning-fill"></i>
+                Quick Actions
+            </h3>
+        </div>
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('add_equipment') }}" 
+                   class="flex items-center gap-3 p-4 border-2 border-blue-200 rounded-lg hover:bg-blue-50 hover:border-blue-400 transition-all group">
+                    <div class="bg-blue-100 p-3 rounded-lg group-hover:bg-blue-200 transition-colors">
+                        <i class="bi bi-plus-circle text-blue-600 text-2xl"></i>
                     </div>
-                </div>
+                    <div>
+                        <p class="font-semibold text-gray-800">Add Equipment</p>
+                        <p class="text-xs text-gray-500">New item</p>
+                    </div>
+                </a>
+                {% endif %}
+                
+                <a href="{{ url_for('issue_equipment') }}" 
+                   class="flex items-center gap-3 p-4 border-2 border-green-200 rounded-lg hover:bg-green-50 hover:border-green-400 transition-all group">
+                    <div class="bg-green-100 p-3 rounded-lg group-hover:bg-green-200 transition-colors">
+                        <i class="bi bi-box-arrow-right text-green-600 text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-gray-800">Issue Equipment</p>
+                        <p class="text-xs text-gray-500">Lend items</p>
+                    </div>
+                </a>
+                
+                <a href="{{ url_for('equipment_list') }}" 
+                   class="flex items-center gap-3 p-4 border-2 border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-400 transition-all group">
+                    <div class="bg-purple-100 p-3 rounded-lg group-hover:bg-purple-200 transition-colors">
+                        <i class="bi bi-list-ul text-purple-600 text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-gray-800">View Equipment</p>
+                        <p class="text-xs text-gray-500">All items</p>
+                    </div>
+                </a>
+                
+                <a href="{{ url_for('reports') }}" 
+                   class="flex items-center gap-3 p-4 border-2 border-orange-200 rounded-lg hover:bg-orange-50 hover:border-orange-400 transition-all group">
+                    <div class="bg-orange-100 p-3 rounded-lg group-hover:bg-orange-200 transition-colors">
+                        <i class="bi bi-file-earmark-text text-orange-600 text-2xl"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-gray-800">View Reports</p>
+                        <p class="text-xs text-gray-500">Analytics</p>
+                    </div>
+                </a>
             </div>
         </div>
     </div>
