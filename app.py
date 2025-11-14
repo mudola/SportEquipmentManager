@@ -30,6 +30,7 @@ next_issue_id = 1
 
 CATEGORIES = ['Balls', 'Rackets', 'Jerseys', 'Protective Gear', 'Training Equipment']
 CONDITIONS = ['Excellent', 'Good', 'Fair', 'Poor', 'Damaged']
+LOW_STOCK_THRESHOLD = 5
 
 class User(UserMixin):
     def __init__(self, user_id, username, role, full_name):
@@ -123,6 +124,18 @@ def dashboard():
             if expected_return < today:
                 overdue_count += 1
     
+    low_stock_items = []
+    for eq_id, eq in equipment_data.items():
+        available = eq['quantity'] - eq.get('issued', 0)
+        min_level = eq.get('min_stock_level', LOW_STOCK_THRESHOLD)
+        if available <= min_level:
+            low_stock_items.append({
+                'id': eq_id,
+                'name': eq['name'],
+                'available': available,
+                'min_level': min_level
+            })
+    
     return render_template('dashboard.html', 
                          total_equipment=total_equipment,
                          total_quantity=total_quantity,
@@ -130,7 +143,8 @@ def dashboard():
                          total_issued=total_issued,
                          category_stats=category_stats,
                          recent_activities=recent_activities,
-                         overdue_count=overdue_count)
+                         overdue_count=overdue_count,
+                         low_stock_items=low_stock_items)
 
 @app.route('/equipment')
 @login_required
@@ -175,13 +189,21 @@ def add_equipment():
         category = request.form.get('category')
         condition = request.form.get('condition')
         quantity = int(request.form.get('quantity'))
+        brand = request.form.get('brand', '')
+        purchase_date = request.form.get('purchase_date', '')
+        serial_number = request.form.get('serial_number', '')
+        min_stock_level = int(request.form.get('min_stock_level', LOW_STOCK_THRESHOLD))
         
         equipment_data[str(next_equipment_id)] = {
             'name': name,
             'category': category,
             'condition': condition,
             'quantity': quantity,
-            'issued': 0
+            'issued': 0,
+            'brand': brand,
+            'purchase_date': purchase_date,
+            'serial_number': serial_number,
+            'min_stock_level': min_stock_level
         }
         
         log_activity('Equipment Added', f'{name} - Quantity: {quantity}', current_user.full_name)
@@ -207,6 +229,10 @@ def edit_equipment(eq_id):
         equipment_data[eq_id]['category'] = request.form.get('category')
         equipment_data[eq_id]['condition'] = request.form.get('condition')
         equipment_data[eq_id]['quantity'] = int(request.form.get('quantity'))
+        equipment_data[eq_id]['brand'] = request.form.get('brand', '')
+        equipment_data[eq_id]['purchase_date'] = request.form.get('purchase_date', '')
+        equipment_data[eq_id]['serial_number'] = request.form.get('serial_number', '')
+        equipment_data[eq_id]['min_stock_level'] = int(request.form.get('min_stock_level', LOW_STOCK_THRESHOLD))
         
         log_activity('Equipment Updated', f'{equipment_data[eq_id]["name"]} updated', current_user.full_name)
         flash('Equipment updated successfully!', 'success')
