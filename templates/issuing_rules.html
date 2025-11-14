@@ -1,0 +1,51 @@
+
+{% extends "base_auth.html" %}
+
+{% block title %}Issuing Rules - Sport Equipment MS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-gear"></i> Issuing Rules & Configuration</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('issuing_rules_settings') }}">
+                        <div class="mb-3">
+                            <label for="max_items_per_borrower" class="form-label">Maximum Items Per Borrower</label>
+                            <input type="number" class="form-control" id="max_items_per_borrower" 
+                                   name="max_items_per_borrower" value="{{ rules.max_items_per_borrower }}" min="1" required>
+                            <small class="text-muted">Maximum number of equipment items a single borrower can have at once</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="max_borrowing_days" class="form-label">Maximum Borrowing Period (days)</label>
+                            <input type="number" class="form-control" id="max_borrowing_days" 
+                                   name="max_borrowing_days" value="{{ rules.max_borrowing_days }}" min="1" required>
+                            <small class="text-muted">Default borrowing period in days</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="require_approval_threshold" class="form-label">Approval Required Threshold ($)</label>
+                            <input type="number" step="0.01" class="form-control" id="require_approval_threshold" 
+                                   name="require_approval_threshold" value="{{ rules.require_approval_threshold }}" min="0" required>
+                            <small class="text-muted">Equipment value above this amount requires admin approval (future feature)</small>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i> Save Rules
+                            </button>
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

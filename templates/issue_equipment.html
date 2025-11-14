@@ -1,3 +1,4 @@
+
 {% extends "base_auth.html" %}
 
 {% block title %}Issue Equipment - Sport Equipment MS{% endblock %}
@@ -5,56 +6,81 @@
 {% block content %}
 <div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-8">
+        <div class="col-md-10">
             <div class="card">
                 <div class="card-header bg-success text-white">
                     <h4 class="mb-0"><i class="bi bi-box-arrow-right"></i> Issue Equipment</h4>
                 </div>
                 <div class="card-body">
-                    <form method="POST" action="{{ url_for('issue_equipment') }}">
-                        <div class="mb-3">
-                            <label for="equipment_id" class="form-label">Equipment *</label>
-                            <select class="form-select" id="equipment_id" name="equipment_id" required onchange="updateAvailability()">
-                                <option value="">Select Equipment</option>
-                                {% for eq in equipment %}
-                                <option value="{{ eq.id }}" data-available="{{ eq.available }}">
-                                    {{ eq.name }} (Available: {{ eq.available }})
-                                </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="quantity" class="form-label">Quantity *</label>
-                            <input type="number" class="form-control" id="quantity" name="quantity" min="1" value="1" required>
-                            <small class="text-muted" id="availability-msg"></small>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="recipient_type" class="form-label">Recipient Type *</label>
-                            <select class="form-select" id="recipient_type" name="recipient_type" required>
-                                <option value="">Select Type</option>
-                                <option value="Student">Student</option>
-                                <option value="Teacher">Teacher</option>
-                                <option value="Team">Team</option>
-                                <option value="Department">Department</option>
-                            </select>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="issued_to" class="form-label">Issued To *</label>
-                            <input type="text" class="form-control" id="issued_to" name="issued_to" placeholder="Enter name" required>
-                        </div>
-                        
+                    <form method="POST" action="{{ url_for('issue_equipment') }}" id="issueForm">
                         <div class="row">
                             <div class="col-md-6 mb-3">
+                                <label for="borrower_id" class="form-label">Borrower *</label>
+                                <select class="form-select" id="borrower_id" name="borrower_id" required>
+                                    <option value="">Select Borrower</option>
+                                    {% for b_id, borrower in borrowers.items() %}
+                                    <option value="{{ b_id }}">{{ borrower.name }} ({{ borrower.type }})</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">
+                                    <a href="{{ url_for('add_borrower') }}" target="_blank">Add new borrower</a>
+                                </small>
+                            </div>
+                            
+                            <div class="col-md-3 mb-3">
                                 <label for="issue_date" class="form-label">Issue Date *</label>
                                 <input type="date" class="form-control" id="issue_date" name="issue_date" required>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="expected_return" class="form-label">Expected Return Date *</label>
+                            
+                            <div class="col-md-3 mb-3">
+                                <label for="expected_return" class="form-label">Expected Return *</label>
                                 <input type="date" class="form-control" id="expected_return" name="expected_return" required>
                             </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Equipment Items *</label>
+                            <div id="equipmentItems">
+                                <div class="row mb-2 equipment-row">
+                                    <div class="col-md-8">
+                                        <select class="form-select" name="equipment_ids[]" required onchange="updateAvailability(this)">
+                                            <option value="">Select Equipment</option>
+                                            {% for eq in equipment %}
+                                            <option value="{{ eq.id }}" data-available="{{ eq.available }}">
+                                                {{ eq.name }} (Available: {{ eq.available }})
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" class="form-control" name="quantities[]" min="1" value="1" placeholder="Qty" required>
+                                    </div>
+                                    <div class="col-md-1">
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)" disabled>
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="addEquipmentRow()">
+                                <i class="bi bi-plus-circle"></i> Add Another Item
+                            </button>
+                            <small class="text-muted d-block mt-1">
+                                Maximum {{ issuing_rules.max_items_per_borrower }} items per borrower
+                            </small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notes</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="Additional notes..."></textarea>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <strong>Issuing Rules:</strong>
+                            <ul class="mb-0">
+                                <li>Maximum borrowing period: {{ issuing_rules.max_borrowing_days }} days</li>
+                                <li>Maximum items per borrower: {{ issuing_rules.max_items_per_borrower }}</li>
+                            </ul>
                         </div>
                         
                         <div class="d-flex gap-2">
@@ -75,19 +101,43 @@
 
 {% block scripts %}
 <script>
-    document.getElementById('issue_date').valueAsDate = new Date();
+    const today = new Date();
+    document.getElementById('issue_date').valueAsDate = today;
     
-    function updateAvailability() {
-        const select = document.getElementById('equipment_id');
+    const maxDays = {{ issuing_rules.max_borrowing_days }};
+    const returnDate = new Date(today);
+    returnDate.setDate(returnDate.getDate() + maxDays);
+    document.getElementById('expected_return').valueAsDate = returnDate;
+    
+    function updateAvailability(select) {
         const option = select.options[select.selectedIndex];
         const available = option.getAttribute('data-available');
-        const quantityInput = document.getElementById('quantity');
-        const msg = document.getElementById('availability-msg');
+        const row = select.closest('.equipment-row');
+        const qtyInput = row.querySelector('input[name="quantities[]"]');
         
         if (available) {
-            quantityInput.max = available;
-            msg.textContent = `Available quantity: ${available}`;
+            qtyInput.max = available;
         }
+    }
+    
+    function addEquipmentRow() {
+        const container = document.getElementById('equipmentItems');
+        const rows = container.querySelectorAll('.equipment-row');
+        
+        if (rows.length >= {{ issuing_rules.max_items_per_borrower }}) {
+            alert('Maximum items limit reached');
+            return;
+        }
+        
+        const newRow = rows[0].cloneNode(true);
+        newRow.querySelector('select').value = '';
+        newRow.querySelector('input').value = '1';
+        newRow.querySelector('button').disabled = false;
+        container.appendChild(newRow);
+    }
+    
+    function removeRow(button) {
+        button.closest('.equipment-row').remove();
     }
 </script>
 {% endblock %}

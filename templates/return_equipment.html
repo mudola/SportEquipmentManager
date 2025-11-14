@@ -1,3 +1,4 @@
+
 {% extends "base_auth.html" %}
 
 {% block title %}Return Equipment - Sport Equipment MS{% endblock %}
@@ -15,24 +16,43 @@
                         <h6>Issue Details:</h6>
                         <p class="mb-1"><strong>Equipment:</strong> {{ issue.equipment_name }}</p>
                         <p class="mb-1"><strong>Issued To:</strong> {{ issue.issued_to }} ({{ issue.recipient_type }})</p>
-                        <p class="mb-1"><strong>Quantity:</strong> {{ issue.quantity }}</p>
+                        <p class="mb-1"><strong>Quantity Issued:</strong> {{ issue.quantity }}</p>
                         <p class="mb-1"><strong>Issue Date:</strong> {{ issue.issue_date }}</p>
                         <p class="mb-0"><strong>Expected Return:</strong> {{ issue.expected_return }}</p>
+                        {% if equipment.get('cost') %}
+                        <p class="mb-0"><strong>Item Cost:</strong> ${{ equipment.cost }}</p>
+                        {% endif %}
                     </div>
                     
-                    <form method="POST" action="{{ url_for('return_equipment', iss_id=issue.id) }}">
-                        <div class="mb-3">
-                            <label for="return_date" class="form-label">Return Date *</label>
-                            <input type="date" class="form-control" id="return_date" name="return_date" required>
+                    <form method="POST" action="{{ url_for('return_equipment', iss_id=issue.id) }}" id="returnForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="return_date" class="form-label">Return Date *</label>
+                                <input type="date" class="form-control" id="return_date" name="return_date" required>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="returned_quantity" class="form-label">Quantity Returned *</label>
+                                <input type="number" class="form-control" id="returned_quantity" name="returned_quantity" 
+                                       min="0" max="{{ issue.quantity }}" value="{{ issue.quantity }}" required>
+                                <small class="text-muted">Issued: {{ issue.quantity }}</small>
+                            </div>
                         </div>
                         
                         <div class="mb-3">
                             <label for="condition" class="form-label">Equipment Condition *</label>
-                            <select class="form-select" id="condition" name="condition" required>
+                            <select class="form-select" id="condition" name="condition" required onchange="calculateFine()">
                                 {% for cond in conditions %}
                                 <option value="{{ cond }}">{{ cond }}</option>
                                 {% endfor %}
                             </select>
+                        </div>
+                        
+                        <div class="mb-3" id="fineAlert" style="display: none;">
+                            <div class="alert alert-warning">
+                                <strong>Fine will be charged:</strong>
+                                <p class="mb-0" id="fineAmount"></p>
+                            </div>
                         </div>
                         
                         <div class="mb-3">
@@ -59,5 +79,37 @@
 {% block scripts %}
 <script>
     document.getElementById('return_date').valueAsDate = new Date();
+    
+    const itemCost = {{ equipment.get('cost', 0) }};
+    const issuedQty = {{ issue.quantity }};
+    
+    function calculateFine() {
+        const condition = document.getElementById('condition').value;
+        const returnedQty = parseInt(document.getElementById('returned_quantity').value) || 0;
+        const fineAlert = document.getElementById('fineAlert');
+        const fineAmount = document.getElementById('fineAmount');
+        
+        let fine = 0;
+        let message = '';
+        
+        if (condition === 'Lost') {
+            const lostQty = issuedQty - returnedQty;
+            fine = itemCost * lostQty;
+            message = `Lost items (${lostQty}): $${fine.toFixed(2)} (100% of cost)`;
+        } else if (condition === 'Damaged') {
+            fine = itemCost * 0.3 * returnedQty;
+            message = `Damaged items (${returnedQty}): $${fine.toFixed(2)} (30% of cost)`;
+        }
+        
+        if (fine > 0) {
+            fineAmount.textContent = message;
+            fineAlert.style.display = 'block';
+        } else {
+            fineAlert.style.display = 'none';
+        }
+    }
+    
+    document.getElementById('returned_quantity').addEventListener('input', calculateFine);
+    calculateFine();
 </script>
 {% endblock %}

@@ -1,0 +1,87 @@
+
+{% extends "base_auth.html" %}
+
+{% block title %}Borrower History - Sport Equipment MS{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        <a href="{{ url_for('borrower_list') }}" class="btn btn-secondary mb-3">
+            <i class="bi bi-arrow-left"></i> Back to Borrowers
+        </a>
+        
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h4 class="mb-0"><i class="bi bi-person"></i> {{ borrower.name }}</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Type:</strong> {{ borrower.type }}</p>
+                        <p><strong>Registration ID:</strong> {{ borrower.registration_id or 'N/A' }}</p>
+                        <p><strong>Phone:</strong> {{ borrower.phone or 'N/A' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Email:</strong> {{ borrower.email or 'N/A' }}</p>
+                        <p><strong>Team/Class:</strong> {{ borrower.team_class or 'N/A' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Borrowing History ({{ history|length }} records)</h5>
+        </div>
+        <div class="card-body">
+            {% if history %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Equipment</th>
+                            <th>Quantity</th>
+                            <th>Issue Date</th>
+                            <th>Expected Return</th>
+                            <th>Status</th>
+                            <th>Return Date</th>
+                            <th>Fine</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in history %}
+                        <tr>
+                            <td><strong>{{ item.equipment_name }}</strong></td>
+                            <td>{{ item.quantity }}</td>
+                            <td>{{ item.issue_date }}</td>
+                            <td>{{ item.expected_return }}</td>
+                            <td>
+                                {% if item.status == 'issued' %}
+                                <span class="badge bg-warning text-dark">Issued</span>
+                                {% elif item.status == 'partial_return' %}
+                                <span class="badge bg-info">Partial Return</span>
+                                {% else %}
+                                <span class="badge bg-success">Returned</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.get('return_date', 'N/A') }}</td>
+                            <td>
+                                {% if item.get('fine_amount', 0) > 0 %}
+                                <span class="text-danger">${{ "%.2f"|format(item.fine_amount) }}</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted text-center my-4">No borrowing history</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

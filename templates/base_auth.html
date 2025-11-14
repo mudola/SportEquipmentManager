@@ -7,7 +7,7 @@
             <i class="bi bi-trophy"></i>
             <span class="sidebar-title">Sport Equipment MS</span>
         </div>
-        
+
         <ul class="sidebar-menu">
             <li class="sidebar-item">
                 <a href="{{ url_for('dashboard') }}" class="sidebar-link">
@@ -15,45 +15,59 @@
                     <span>Dashboard</span>
                 </a>
             </li>
-            
+
             <li class="sidebar-item">
                 <a href="{{ url_for('equipment_list') }}" class="sidebar-link">
                     <i class="bi bi-box-seam"></i>
                     <span>Equipment</span>
                 </a>
             </li>
-            
+
             <li class="sidebar-item">
-                <a href="{{ url_for('issue_list') }}" class="sidebar-link">
+                <a href="{{ url_for('issue_list') }}" class="sidebar-link {% if request.endpoint == 'issue_list' or request.endpoint == 'issue_equipment' or request.endpoint == 'return_equipment' %}active{% endif %}">
                     <i class="bi bi-arrow-left-right"></i>
                     <span>Issue/Return</span>
                 </a>
             </li>
-            
+
             <li class="sidebar-item">
-                <a href="{{ url_for('reports') }}" class="sidebar-link">
-                    <i class="bi bi-graph-up"></i>
+                <a href="{{ url_for('borrower_list') }}" class="sidebar-link {% if request.endpoint == 'borrower_list' or request.endpoint == 'add_borrower' or request.endpoint == 'borrower_history' %}active{% endif %}">
+                    <i class="bi bi-person-badge"></i>
+                    <span>Borrowers</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item">
+                <a href="{{ url_for('reports') }}" class="sidebar-link {% if request.endpoint == 'reports' %}active{% endif %}">
+                    <i class="bi bi-file-earmark-text"></i>
                     <span>Reports</span>
                 </a>
             </li>
-            
+
+            <li class="sidebar-item">
+                <a href="{{ url_for('activity_log_view') }}" class="sidebar-link {% if request.endpoint == 'activity_log_view' %}active{% endif %}">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Activity Logs</span>
+                </a>
+            </li>
+
             {% if current_user.role == 'admin' %}
             <li class="sidebar-item">
-                <a href="{{ url_for('user_list') }}" class="sidebar-link">
+                <a href="{{ url_for('user_list') }}" class="sidebar-link {% if request.endpoint == 'user_list' or request.endpoint == 'add_user' %}active{% endif %}">
                     <i class="bi bi-people"></i>
                     <span>Users</span>
                 </a>
             </li>
-            {% endif %}
-            
+
             <li class="sidebar-item">
-                <a href="{{ url_for('activity_log_view') }}" class="sidebar-link">
-                    <i class="bi bi-clock-history"></i>
-                    <span>Activity Log</span>
+                <a href="{{ url_for('issuing_rules_settings') }}" class="sidebar-link {% if request.endpoint == 'issuing_rules_settings' %}active{% endif %}">
+                    <i class="bi bi-gear"></i>
+                    <span>Issuing Rules</span>
                 </a>
             </li>
+            {% endif %}
         </ul>
-        
+
         <div class="sidebar-footer">
             <div class="user-info">
                 <i class="bi bi-person-circle"></i>
@@ -67,7 +81,7 @@
             </a>
         </div>
     </aside>
-    
+
     <div class="main-content">
         <nav class="topbar">
             <button class="btn btn-link sidebar-toggle" id="sidebarToggle">
@@ -75,7 +89,7 @@
             </button>
             <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
         </nav>
-        
+
         <main class="content-area">
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
@@ -104,7 +118,7 @@
             }
         });
     }
-    
+
     const currentPath = window.location.pathname;
     document.querySelectorAll('.sidebar-link').forEach(link => {
         if (link.getAttribute('href') === currentPath) {

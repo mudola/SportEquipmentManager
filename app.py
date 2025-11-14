@@ -26,8 +26,15 @@ equipment_data = {}
 issued_equipment = {}
 activity_logs = []
 condition_history = {}
+borrowers = {}
+issuing_rules = {
+    'max_items_per_borrower': 10,
+    'max_borrowing_days': 7,
+    'require_approval_threshold': 5000
+}
 next_equipment_id = 1
 next_issue_id = 1
+next_borrower_id = 1
 
 CATEGORIES = {
     'Balls': ['Football', 'Basketball', 'Volleyball', 'Tennis Ball', 'Cricket Ball'],
@@ -223,6 +230,8 @@ def add_equipment():
         tags = request.form.getlist('tags')
         
         eq_id = str(next_equipment_id)
+        cost = float(request.form.get('cost', 0))
+        
         equipment_data[eq_id] = {
             'name': name,
             'category': category,
@@ -233,6 +242,7 @@ def add_equipment():
             'brand': brand,
             'purchase_date': purchase_date,
             'serial_number': serial_number,
+            'cost': cost,
             'min_stock_level': min_stock_level,
             'tags': tags,
             'damaged_lost_count': 0,
@@ -273,6 +283,7 @@ def edit_equipment(eq_id):
         equipment_data[eq_id]['brand'] = request.form.get('brand', '')
         equipment_data[eq_id]['purchase_date'] = request.form.get('purchase_date', '')
         equipment_data[eq_id]['serial_number'] = request.form.get('serial_number', '')
+        equipment_data[eq_id]['cost'] = float(request.form.get('cost', 0))
         equipment_data[eq_id]['min_stock_level'] = int(request.form.get('min_stock_level', LOW_STOCK_THRESHOLD))
         equipment_data[eq_id]['tags'] = request.form.getlist('tags')
         equipment_data[eq_id]['last_edited_by'] = current_user.full_name
@@ -414,43 +425,75 @@ def issue_equipment():
     if request.method == 'POST':
         global next_issue_id
         
-        eq_id = request.form.get('equipment_id')
-        issued_to = request.form.get('issued_to')
-        recipient_type = request.form.get('recipient_type')
+        # Get form data
+        borrower_id = request.form.get('borrower_id')
         issue_date = request.form.get('issue_date')
         expected_return = request.form.get('expected_return')
-        quantity = int(request.form.get('quantity', 1))
+        notes = request.form.get('notes', '')
         
-        if eq_id not in equipment_data:
-            flash('Equipment not found', 'danger')
+        # Get multiple items
+        equipment_ids = request.form.getlist('equipment_ids[]')
+        quantities = request.form.getlist('quantities[]')
+        
+        if not equipment_ids or not borrower_id:
+            flash('Please select equipment and borrower', 'danger')
             return redirect(url_for('issue_equipment'))
         
-        equipment = equipment_data[eq_id]
-        available = equipment['quantity'] - equipment.get('issued', 0)
+        # Check borrowing limits
+        borrower = borrowers.get(borrower_id)
+        if borrower:
+            current_items = sum(1 for iss in issued_equipment.values() 
+                              if iss.get('borrower_id') == borrower_id and iss['status'] == 'issued')
+            if current_items + len(equipment_ids) > issuing_rules['max_items_per_borrower']:
+                flash(f'Borrower has reached maximum limit of {issuing_rules["max_items_per_borrower"]} items', 'danger')
+                return redirect(url_for('issue_equipment'))
         
-        if quantity > available:
-            flash(f'Insufficient quantity available. Only {available} units available.', 'danger')
-            return redirect(url_for('issue_equipment'))
+        # Process each item
+        issue_items = []
+        for eq_id, qty_str in zip(equipment_ids, quantities):
+            if not eq_id or not qty_str:
+                continue
+                
+            quantity = int(qty_str)
+            if eq_id not in equipment_data:
+                flash(f'Equipment not found', 'danger')
+                continue
+            
+            equipment = equipment_data[eq_id]
+            available = equipment['quantity'] - equipment.get('issued', 0)
+            
+            if quantity > available:
+                flash(f'Insufficient quantity for {equipment["name"]}. Only {available} units available.', 'warning')
+                continue
+            
+            # Create issue record
+            iss_id = str(next_issue_id)
+            issued_equipment[iss_id] = {
+                'equipment_id': eq_id,
+                'equipment_name': equipment['name'],
+                'borrower_id': borrower_id,
+                'issued_to': borrower['name'] if borrower else 'Unknown',
+                'recipient_type': borrower['type'] if borrower else 'Other',
+                'issue_date': issue_date,
+                'expected_return': expected_return,
+                'quantity': quantity,
+                'status': 'issued',
+                'issued_by': current_user.full_name,
+                'notes': notes,
+                'reminder_sent': False
+            }
+            
+            equipment_data[eq_id]['issued'] = equipment_data[eq_id].get('issued', 0) + quantity
+            
+            issue_items.append(f'{equipment["name"]} ({quantity})')
+            next_issue_id += 1
         
-        issued_equipment[str(next_issue_id)] = {
-            'equipment_id': eq_id,
-            'equipment_name': equipment['name'],
-            'issued_to': issued_to,
-            'recipient_type': recipient_type,
-            'issue_date': issue_date,
-            'expected_return': expected_return,
-            'quantity': quantity,
-            'status': 'issued',
-            'issued_by': current_user.full_name
-        }
+        if issue_items:
+            log_activity('Equipment Issued', 
+                        f'{", ".join(issue_items)} to {borrower["name"] if borrower else "Unknown"}', 
+                        current_user.full_name)
+            flash(f'Successfully issued {len(issue_items)} item(s)!', 'success')
         
-        equipment_data[eq_id]['issued'] = equipment_data[eq_id].get('issued', 0) + quantity
-        
-        log_activity('Equipment Issued', 
-                    f'{equipment["name"]} ({quantity} units) to {issued_to}', 
-                    current_user.full_name)
-        flash(f'Equipment issued successfully to {issued_to}!', 'success')
-        next_issue_id += 1
         return redirect(url_for('issue_list'))
     
     available_equipment = []
@@ -462,7 +505,10 @@ def issue_equipment():
             eq_copy['available'] = available
             available_equipment.append(eq_copy)
     
-    return render_template('issue_equipment.html', equipment=available_equipment)
+    return render_template('issue_equipment.html', 
+                         equipment=available_equipment, 
+                         borrowers=borrowers,
+                         issuing_rules=issuing_rules)
 
 @app.route('/issue/return/<iss_id>', methods=['GET', 'POST'])
 @login_required
@@ -479,28 +525,58 @@ def return_equipment(iss_id):
         return_date = request.form.get('return_date')
         condition = request.form.get('condition')
         notes = request.form.get('notes', '')
+        returned_quantity = int(request.form.get('returned_quantity', 0))
         
         issue = issued_equipment[iss_id]
         eq_id = issue['equipment_id']
+        issued_qty = issue['quantity']
         
-        issued_equipment[iss_id]['status'] = 'returned'
+        # Handle partial returns
+        if returned_quantity > issued_qty:
+            flash('Cannot return more than issued quantity', 'danger')
+            return redirect(url_for('return_equipment', iss_id=iss_id))
+        
+        # Calculate charges for damaged/lost items
+        fine_amount = 0
+        if condition in ['Damaged', 'Lost']:
+            equipment = equipment_data[eq_id]
+            item_cost = float(equipment.get('cost', 0))
+            
+            if condition == 'Lost':
+                fine_amount = item_cost * (issued_qty - returned_quantity)
+            elif condition == 'Damaged':
+                fine_amount = item_cost * 0.3 * returned_quantity  # 30% charge for damaged
+        
+        # Update issue record
+        issued_equipment[iss_id]['status'] = 'returned' if returned_quantity == issued_qty else 'partial_return'
         issued_equipment[iss_id]['return_date'] = return_date
         issued_equipment[iss_id]['return_condition'] = condition
         issued_equipment[iss_id]['return_notes'] = notes
+        issued_equipment[iss_id]['returned_quantity'] = returned_quantity
         issued_equipment[iss_id]['returned_by'] = current_user.full_name
+        issued_equipment[iss_id]['fine_amount'] = fine_amount
         
-        equipment_data[eq_id]['issued'] = equipment_data[eq_id].get('issued', 0) - issue['quantity']
-        equipment_data[eq_id]['condition'] = condition
+        # Update equipment availability
+        equipment_data[eq_id]['issued'] = equipment_data[eq_id].get('issued', 0) - returned_quantity
         
-        log_activity('Equipment Returned', 
-                    f'{issue["equipment_name"]} ({issue["quantity"]} units) from {issue["issued_to"]}', 
-                    current_user.full_name)
-        flash('Equipment returned successfully!', 'success')
+        # Track condition change if damaged/lost
+        if condition in ['Damaged', 'Lost']:
+            old_condition = equipment_data[eq_id]['condition']
+            equipment_data[eq_id]['condition'] = condition
+            track_condition_change(eq_id, old_condition, condition, current_user.full_name)
+        
+        log_msg = f'{issue["equipment_name"]} ({returned_quantity}/{issued_qty} units) from {issue["issued_to"]}'
+        if fine_amount > 0:
+            log_msg += f' - Fine: ${fine_amount:.2f}'
+        
+        log_activity('Equipment Returned', log_msg, current_user.full_name)
+        flash(f'Equipment returned successfully! {f"Fine: ${fine_amount:.2f}" if fine_amount > 0 else ""}', 'success')
         return redirect(url_for('issue_list'))
     
     issue = issued_equipment[iss_id].copy()
     issue['id'] = iss_id
-    return render_template('return_equipment.html', issue=issue, conditions=CONDITIONS)
+    equipment = equipment_data.get(issue['equipment_id'], {})
+    return render_template('return_equipment.html', issue=issue, equipment=equipment, conditions=CONDITIONS)
 
 @app.route('/users')
 @login_required
@@ -607,6 +683,96 @@ def reports():
 @login_required
 def activity_log_view():
     return render_template('activity_logs.html', logs=activity_logs[::-1])
+
+@app.route('/borrowers')
+@login_required
+def borrower_list():
+    borrower_data = []
+    for b_id, borrower in borrowers.items():
+        b_copy = borrower.copy()
+        b_copy['id'] = b_id
+        
+        # Count current issued items
+        current_issues = sum(1 for iss in issued_equipment.values() 
+                           if iss.get('borrower_id') == b_id and iss['status'] == 'issued')
+        b_copy['current_issues'] = current_issues
+        
+        # Count total history
+        total_history = sum(1 for iss in issued_equipment.values() 
+                          if iss.get('borrower_id') == b_id)
+        b_copy['total_history'] = total_history
+        
+        borrower_data.append(b_copy)
+    
+    return render_template('borrower_list.html', borrowers=borrower_data)
+
+@app.route('/borrowers/add', methods=['GET', 'POST'])
+@login_required
+def add_borrower():
+    if request.method == 'POST':
+        global next_borrower_id
+        
+        name = request.form.get('name')
+        borrower_type = request.form.get('type')
+        registration_id = request.form.get('registration_id', '')
+        phone = request.form.get('phone', '')
+        email = request.form.get('email', '')
+        team_class = request.form.get('team_class', '')
+        
+        b_id = str(next_borrower_id)
+        borrowers[b_id] = {
+            'name': name,
+            'type': borrower_type,
+            'registration_id': registration_id,
+            'phone': phone,
+            'email': email,
+            'team_class': team_class,
+            'added_by': current_user.full_name,
+            'added_date': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        }
+        
+        log_activity('Borrower Added', f'{name} ({borrower_type})', current_user.full_name)
+        flash(f'Borrower "{name}" added successfully!', 'success')
+        next_borrower_id += 1
+        return redirect(url_for('borrower_list'))
+    
+    return render_template('add_borrower.html')
+
+@app.route('/borrowers/history/<b_id>')
+@login_required
+def borrower_history(b_id):
+    if b_id not in borrowers:
+        flash('Borrower not found', 'danger')
+        return redirect(url_for('borrower_list'))
+    
+    borrower = borrowers[b_id].copy()
+    borrower['id'] = b_id
+    
+    history = []
+    for iss_id, iss in issued_equipment.items():
+        if iss.get('borrower_id') == b_id:
+            iss_copy = iss.copy()
+            iss_copy['id'] = iss_id
+            history.append(iss_copy)
+    
+    history.sort(key=lambda x: x['issue_date'], reverse=True)
+    
+    return render_template('borrower_history.html', borrower=borrower, history=history)
+
+@app.route('/settings/issuing-rules', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def issuing_rules_settings():
+    if request.method == 'POST':
+        issuing_rules['max_items_per_borrower'] = int(request.form.get('max_items_per_borrower', 10))
+        issuing_rules['max_borrowing_days'] = int(request.form.get('max_borrowing_days', 7))
+        issuing_rules['require_approval_threshold'] = float(request.form.get('require_approval_threshold', 5000))
+        
+        log_activity('Issuing Rules Updated', 'System settings modified', current_user.full_name)
+        flash('Issuing rules updated successfully!', 'success')
+        return redirect(url_for('issuing_rules_settings'))
+    
+    return render_template('issuing_rules.html', rules=issuing_rules)
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
