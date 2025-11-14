@@ -59,7 +59,7 @@
                         
                         <div>
                             <label for="borrower_reg_id" class="block text-sm font-semibold text-gray-700 mb-2">ID / Admission Number *</label>
-                            <input type="text" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all" id="borrower_reg_id" name="borrower_reg_id" required placeholder="e.g., ADM2024001" onblur="checkExistingBorrower()">
+                            <input type="text" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all" id="borrower_reg_id" name="borrower_reg_id" required placeholder="e.g., ADM2024001" oninput="checkExistingBorrower()" onblur="checkExistingBorrower()">
                             <small class="text-sm mt-1 block" id="borrowerStatus"></small>
                         </div>
                         
@@ -218,22 +218,36 @@
         
         if (!regId) {
             statusEl.textContent = '';
+            // Clear fields when registration ID is empty
+            document.getElementById('borrower_name').value = '';
+            document.getElementById('borrower_type').value = '';
+            document.getElementById('borrower_phone').value = '';
+            document.getElementById('borrower_email').value = '';
+            document.getElementById('borrower_team_class').value = '';
             return;
         }
         
         for (const [id, borrower] of Object.entries(existingBorrowers)) {
             if (borrower.registration_id === regId) {
-                statusEl.innerHTML = '<span class="text-green-600 font-medium">✓ Existing borrower found - info will be updated</span>';
+                statusEl.innerHTML = '<span class="text-green-600 font-medium">✓ Existing borrower found - information auto-filled</span>';
+                // Auto-fill all borrower information
                 document.getElementById('borrower_name').value = borrower.name;
                 document.getElementById('borrower_type').value = borrower.type;
                 document.getElementById('borrower_phone').value = borrower.phone || '';
                 document.getElementById('borrower_email').value = borrower.email || '';
                 document.getElementById('borrower_team_class').value = borrower.team_class || '';
+                
+                // Make name field readonly when auto-filled
+                document.getElementById('borrower_name').setAttribute('readonly', 'readonly');
+                document.getElementById('borrower_name').classList.add('bg-gray-100');
                 return;
             }
         }
         
+        // If no match found, clear readonly and allow manual entry
         statusEl.innerHTML = '<span class="text-blue-600 font-medium">✓ New borrower - will be registered automatically</span>';
+        document.getElementById('borrower_name').removeAttribute('readonly');
+        document.getElementById('borrower_name').classList.remove('bg-gray-100');
     }
     
     function updateAvailability(select) {
