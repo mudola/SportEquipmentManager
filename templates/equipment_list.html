@@ -3,125 +3,137 @@
 {% block title %}Equipment List - Sport Equipment MS{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="bi bi-box-seam"></i> Equipment Inventory</h2>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="flex justify-between items-center mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="bi bi-box-seam text-blue-600"></i> Equipment Inventory
+        </h1>
         {% if current_user.role == 'admin' %}
-        <div class="btn-group">
-            <a href="{{ url_for('add_equipment') }}" class="btn btn-primary">
+        <div class="flex gap-3">
+            <a href="{{ url_for('add_equipment') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition duration-200 flex items-center gap-2">
                 <i class="bi bi-plus-circle"></i> Add Equipment
             </a>
-            <a href="{{ url_for('bulk_upload') }}" class="btn btn-success">
+            <a href="{{ url_for('bulk_upload') }}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition duration-200 flex items-center gap-2">
                 <i class="bi bi-upload"></i> Bulk Upload
             </a>
         </div>
         {% endif %}
     </div>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="GET" action="{{ url_for('equipment_list') }}" class="row g-3">
-                <div class="col-md-4">
-                    <input type="text" class="form-control" name="search" placeholder="Search by name..." value="{{ search }}">
-                </div>
-                <div class="col-md-3">
-                    <select class="form-select" name="category">
-                        <option value="">All Categories</option>
-                        {% for cat in categories %}
-                        <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <select class="form-select" name="condition">
-                        <option value="">All Conditions</option>
-                        {% for cond in conditions %}
-                        <option value="{{ cond }}" {% if condition_filter == cond %}selected{% endif %}>{{ cond }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-search"></i> Filter
-                    </button>
-                </div>
-            </form>
-        </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+        <form method="GET" action="{{ url_for('equipment_list') }}" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div class="md:col-span-2">
+                <input type="text" name="search" placeholder="Search by name..." value="{{ search }}" 
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <select name="category" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <select name="condition" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="">All Conditions</option>
+                    {% for cond in conditions %}
+                    <option value="{{ cond }}" {% if condition_filter == cond %}selected{% endif %}>{{ cond }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition duration-200 flex items-center justify-center gap-2">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+            </div>
+        </form>
     </div>
 
-    <div class="card">
-        <div class="card-body">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="p-6">
             {% if equipment %}
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
                         <tr>
-                            <th>Name</th>
-                            <th>Brand</th>
-                            <th>Category</th>
-                            <th>Condition</th>
-                            <th>Total Quantity</th>
-                            <th>Available</th>
-                            <th>Serial #</th>
-                            <th>Actions</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Brand</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Condition</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Qty</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Available</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Serial #</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="bg-white divide-y divide-gray-200">
                         {% for eq in equipment %}
-                        <tr {% if eq.available <= eq.get('min_stock_level', 5) %}class="table-warning"{% endif %}>
-                            <td>
-                                {{ eq.name }}
-                                {% if eq.available <= eq.get('min_stock_level', 5) %}
-                                <i class="bi bi-exclamation-triangle text-warning" title="Low stock"></i>
-                                {% endif %}
-                                {% if eq.get('subcategory') %}
-                                <br><small class="text-muted">{{ eq.subcategory }}</small>
-                                {% endif %}
-                                {% if eq.get('tags') %}
-                                <br>
-                                {% for tag in eq.tags %}
-                                <span class="badge bg-light text-dark">{{ tag }}</span>
-                                {% endfor %}
-                                {% endif %}
+                        <tr class="hover:bg-gray-50 {% if eq.available <= eq.get('min_stock_level', 5) %}bg-yellow-50{% endif %}">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div>
+                                        <div class="text-sm font-medium text-gray-900">
+                                            {{ eq.name }}
+                                            {% if eq.available <= eq.get('min_stock_level', 5) %}
+                                            <i class="bi bi-exclamation-triangle text-yellow-500 ml-1" title="Low stock"></i>
+                                            {% endif %}
+                                        </div>
+                                        {% if eq.get('subcategory') %}
+                                        <div class="text-xs text-gray-500">{{ eq.subcategory }}</div>
+                                        {% endif %}
+                                        {% if eq.get('tags') %}
+                                        <div class="mt-1 flex gap-1">
+                                            {% for tag in eq.tags %}
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">{{ tag }}</span>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
                             </td>
-                            <td>{{ eq.get('brand', 'N/A') }}</td>
-                            <td><span class="badge bg-info">{{ eq.category }}</span></td>
-                            <td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ eq.get('brand', 'N/A') }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                    {{ eq.category }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
                                 {% if eq.condition == 'Excellent' %}
-                                <span class="badge bg-success">{{ eq.condition }}</span>
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">{{ eq.condition }}</span>
                                 {% elif eq.condition == 'Good' %}
-                                <span class="badge bg-primary">{{ eq.condition }}</span>
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">{{ eq.condition }}</span>
                                 {% elif eq.condition == 'Fair' %}
-                                <span class="badge bg-warning">{{ eq.condition }}</span>
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">{{ eq.condition }}</span>
                                 {% else %}
-                                <span class="badge bg-danger">{{ eq.condition }}</span>
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">{{ eq.condition }}</span>
                                 {% endif %}
                             </td>
-                            <td>{{ eq.quantity }}</td>
-                            <td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ eq.quantity }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                 {% if eq.available > 0 %}
-                                <span class="text-success">{{ eq.available }}</span>
+                                <span class="text-green-600">{{ eq.available }}</span>
                                 {% else %}
-                                <span class="text-danger">0</span>
+                                <span class="text-red-600">0</span>
                                 {% endif %}
                             </td>
-                            <td><small class="text-muted">{{ eq.get('serial_number', 'N/A') }}</small></td>
-                            <td>
-                                <a href="{{ url_for('condition_history_view', eq_id=eq.id) }}" class="btn btn-sm btn-outline-info" title="Condition History">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ eq.get('serial_number', 'N/A') }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                                <a href="{{ url_for('condition_history_view', eq_id=eq.id) }}" class="text-blue-600 hover:text-blue-900" title="Condition History">
                                     <i class="bi bi-clock-history"></i>
                                 </a>
                                 {% if current_user.role == 'admin' %}
-                                <a href="{{ url_for('edit_equipment', eq_id=eq.id) }}" class="btn btn-sm btn-outline-primary">
+                                <a href="{{ url_for('edit_equipment', eq_id=eq.id) }}" class="text-indigo-600 hover:text-indigo-900">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <form method="POST" action="{{ url_for('delete_equipment', eq_id=eq.id) }}" style="display: inline;" 
                                       onsubmit="return confirm('Are you sure you want to delete this equipment?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <button type="submit" class="text-red-600 hover:text-red-900">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
                                 {% else %}
-                                <a href="{{ url_for('edit_equipment', eq_id=eq.id) }}" class="btn btn-sm btn-outline-secondary">
+                                <a href="{{ url_for('edit_equipment', eq_id=eq.id) }}" class="text-gray-600 hover:text-gray-900">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 {% endif %}
@@ -132,7 +144,7 @@
                 </table>
             </div>
             {% else %}
-            <p class="text-muted text-center my-4">No equipment found</p>
+            <p class="text-gray-500 text-center py-8">No equipment found</p>
             {% endif %}
         </div>
     </div>
