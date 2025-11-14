@@ -1,20 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom scrollbar for sidebar */
+.sidebar-menu::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-menu::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* Smooth transitions */
+.sidebar {
+    transition: margin-left 0.3s ease-in-out;
+}
+
+.main-content {
+    transition: margin-left 0.3s ease-in-out;
+}
+
+/* Active link indicator */
+.sidebar-link.active {
+    position: relative;
+}
+
+.sidebar-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background-color: #fbbf24;
+}
+
+/* Custom animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.alert {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+/* Print styles */
+@media print {
+    .sidebar,
+    .topbar,
+    .no-print {
+        display: none !important;
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+    }
+}
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
-
 body {
     background-color: #f8f9fa;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     overflow-x: hidden;
 }
-
 .wrapper {
     display: flex;
     min-height: 100vh;
 }
-
 .sidebar {
     width: 260px;
     background: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%);
@@ -27,11 +98,9 @@ body {
     z-index: 1000;
     box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
 }
-
 .sidebar.collapsed {
     margin-left: -260px;
 }
-
 .sidebar-header {
     padding: 1.5rem 1rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -39,27 +108,22 @@ body {
     align-items: center;
     gap: 0.75rem;
 }
-
 .sidebar-header i {
     font-size: 1.8rem;
 }
-
 .sidebar-title {
     font-size: 1.1rem;
     font-weight: 600;
 }
-
 .sidebar-menu {
     list-style: none;
     padding: 1rem 0;
     flex: 1;
     overflow-y: auto;
 }
-
 .sidebar-item {
     margin: 0.25rem 0;
 }
-
 .sidebar-link {
     display: flex;
     align-items: center;
@@ -69,28 +133,23 @@ body {
     transition: all 0.2s;
     gap: 0.75rem;
 }
-
 .sidebar-link:hover {
     background: rgba(255, 255, 255, 0.1);
     color: white;
 }
-
 .sidebar-link.active {
     background: rgba(255, 255, 255, 0.15);
     color: white;
     border-left: 3px solid #ffc107;
 }
-
 .sidebar-link i {
     font-size: 1.2rem;
     width: 24px;
 }
-
 .sidebar-footer {
     padding: 1rem;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
-
 .user-info {
     display: flex;
     align-items: center;
@@ -100,26 +159,21 @@ body {
     background: rgba(255, 255, 255, 0.05);
     border-radius: 8px;
 }
-
 .user-info i {
     font-size: 2rem;
 }
-
 .user-details {
     flex: 1;
 }
-
 .user-name {
     font-weight: 600;
     font-size: 0.9rem;
 }
-
 .user-role {
     font-size: 0.75rem;
     color: rgba(255, 255, 255, 0.7);
     text-transform: capitalize;
 }
-
 .btn-logout {
     width: 100%;
     background: rgba(255, 255, 255, 0.1);
@@ -130,12 +184,10 @@ body {
     font-size: 0.9rem;
     transition: all 0.2s;
 }
-
 .btn-logout:hover {
     background: rgba(255, 255, 255, 0.2);
     color: white;
 }
-
 .main-content {
     flex: 1;
     margin-left: 260px;
@@ -143,11 +195,9 @@ body {
     flex-direction: column;
     transition: all 0.3s ease;
 }
-
 .sidebar.collapsed ~ .main-content {
     margin-left: 0;
 }
-
 .topbar {
     background: white;
     padding: 1rem 1.5rem;
@@ -159,7 +209,6 @@ body {
     top: 0;
     z-index: 100;
 }
-
 .sidebar-toggle {
     font-size: 1.5rem;
     color: #333;
@@ -167,24 +216,20 @@ body {
     border: none;
     padding: 0.25rem 0.5rem;
 }
-
 .sidebar-toggle:hover {
     background: #f0f0f0;
     border-radius: 6px;
 }
-
 .topbar-title {
     font-size: 1.25rem;
     font-weight: 600;
     color: #333;
 }
-
 .content-area {
     padding: 1.5rem;
     flex: 1;
     overflow-y: auto;
 }
-
 .login-container {
     min-height: 100vh;
     display: flex;
@@ -192,7 +237,6 @@ body {
     justify-content: center;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
-
 .login-card {
     background: white;
     padding: 2rem;
@@ -201,111 +245,88 @@ body {
     width: 100%;
     max-width: 400px;
 }
-
 .login-icon {
     font-size: 3rem;
     color: #667eea;
 }
-
 .stat-card {
     border: none;
     border-radius: 10px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     transition: transform 0.2s;
 }
-
 .stat-card:hover {
     transform: translateY(-5px);
 }
-
 .stat-icon {
     font-size: 2.5rem;
     opacity: 0.8;
 }
-
 .activity-list {
     max-height: 400px;
     overflow-y: auto;
 }
-
 .activity-item {
     padding: 10px;
     border-bottom: 1px solid #e9ecef;
 }
-
 .activity-item:last-child {
     border-bottom: none;
 }
-
 .card {
     border: none;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     border-radius: 8px;
 }
-
 .card-header {
     border-radius: 8px 8px 0 0 !important;
     font-weight: 600;
 }
-
 .table {
     margin-bottom: 0;
 }
-
 .badge {
     padding: 0.35em 0.65em;
     font-weight: 500;
 }
-
 .btn {
     border-radius: 6px;
     padding: 0.5rem 1rem;
     font-weight: 500;
 }
-
 .btn-sm {
     padding: 0.25rem 0.5rem;
 }
-
 .form-control, .form-select {
     border-radius: 6px;
 }
-
 .table-responsive {
     border-radius: 8px;
 }
-
 @media (max-width: 992px) {
     .sidebar {
         margin-left: -260px;
     }
-    
     .sidebar.show {
         margin-left: 0;
     }
-    
     .main-content {
         margin-left: 0;
     }
-    
     .sidebar-toggle {
         display: block;
     }
 }
-
 @media (max-width: 768px) {
     .content-area {
         padding: 1rem;
     }
-    
     .stat-card {
         margin-bottom: 1rem;
     }
-    
     .login-card {
         margin: 1rem;
     }
-    
     .topbar-title {
         font-size: 1rem;
     }

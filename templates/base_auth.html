@@ -1,123 +1,133 @@
+
 {% extends "base.html" %}
 
 {% block body %}
-<div class="wrapper">
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-            <i class="bi bi-trophy"></i>
-            <span class="sidebar-title">Sport Equipment MS</span>
+<div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar w-64 bg-gradient-to-b from-blue-900 to-blue-700 text-white flex flex-col fixed h-screen shadow-lg z-50 lg:translate-x-0 -translate-x-full transition-transform duration-300">
+        <!-- Sidebar Header -->
+        <div class="p-6 border-b border-white/10 flex items-center gap-3">
+            <i class="bi bi-trophy text-3xl"></i>
+            <span class="font-semibold text-lg">Sport Equipment MS</span>
         </div>
 
-        <ul class="sidebar-menu">
-            <li class="sidebar-item">
-                <a href="{{ url_for('dashboard') }}" class="sidebar-link">
-                    <i class="bi bi-speedometer2"></i>
+        <!-- Sidebar Menu -->
+        <ul class="sidebar-menu flex-1 py-4 overflow-y-auto">
+            <li>
+                <a href="{{ url_for('dashboard') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint == 'dashboard' %}active bg-white/15{% endif %}">
+                    <i class="bi bi-speedometer2 text-xl w-6"></i>
                     <span>Dashboard</span>
                 </a>
             </li>
 
-            <li class="sidebar-item">
-                <a href="{{ url_for('equipment_list') }}" class="sidebar-link">
-                    <i class="bi bi-box-seam"></i>
+            <li>
+                <a href="{{ url_for('equipment_list') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint == 'equipment_list' %}active bg-white/15{% endif %}">
+                    <i class="bi bi-box-seam text-xl w-6"></i>
                     <span>Equipment</span>
                 </a>
             </li>
 
-            <li class="sidebar-item">
-                <a href="{{ url_for('issue_list') }}" class="sidebar-link {% if request.endpoint == 'issue_list' or request.endpoint == 'issue_equipment' or request.endpoint == 'return_equipment' %}active{% endif %}">
-                    <i class="bi bi-arrow-left-right"></i>
+            <li>
+                <a href="{{ url_for('issue_list') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint in ['issue_list', 'issue_equipment', 'return_equipment'] %}active bg-white/15{% endif %}">
+                    <i class="bi bi-arrow-left-right text-xl w-6"></i>
                     <span>Issue/Return</span>
                 </a>
             </li>
 
-            <li class="sidebar-item">
-                <a href="{{ url_for('borrower_list') }}" class="sidebar-link {% if request.endpoint == 'borrower_list' or request.endpoint == 'add_borrower' or request.endpoint == 'borrower_history' %}active{% endif %}">
-                    <i class="bi bi-person-badge"></i>
+            <li>
+                <a href="{{ url_for('borrower_list') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint in ['borrower_list', 'add_borrower', 'borrower_history'] %}active bg-white/15{% endif %}">
+                    <i class="bi bi-person-badge text-xl w-6"></i>
                     <span>Borrowers</span>
                 </a>
             </li>
 
-            <li class="sidebar-item">
-                <a href="{{ url_for('calendar_view') }}" class="sidebar-link {% if request.endpoint == 'calendar_view' %}active{% endif %}">
-                    <i class="bi bi-calendar3"></i>
+            <li>
+                <a href="{{ url_for('calendar_view') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint == 'calendar_view' %}active bg-white/15{% endif %}">
+                    <i class="bi bi-calendar3 text-xl w-6"></i>
                     <span>Calendar</span>
                 </a>
             </li>
 
-            <li class="sidebar-item">
-                <a href="{{ url_for('reservation_list') }}" class="sidebar-link {% if request.endpoint == 'reservation_list' or request.endpoint == 'create_reservation' %}active{% endif %}">
-                    <i class="bi bi-calendar-check"></i>
+            <li>
+                <a href="{{ url_for('reservation_list') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint in ['reservation_list', 'create_reservation'] %}active bg-white/15{% endif %}">
+                    <i class="bi bi-calendar-check text-xl w-6"></i>
                     <span>Reservations</span>
                 </a>
             </li>
 
-            <li class="sidebar-item">
-                <a href="{{ url_for('damage_report_list') }}" class="sidebar-link {% if request.endpoint == 'damage_report_list' or request.endpoint == 'create_damage_report' %}active{% endif %}">
-                    <i class="bi bi-exclamation-triangle"></i>
+            <li>
+                <a href="{{ url_for('damage_report_list') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint in ['damage_report_list', 'create_damage_report'] %}active bg-white/15{% endif %}">
+                    <i class="bi bi-exclamation-triangle text-xl w-6"></i>
                     <span>Damage Reports</span>
                 </a>
             </li>
 
-            <li class="sidebar-item">
-                <a href="{{ url_for('reports') }}" class="sidebar-link {% if request.endpoint == 'reports' %}active{% endif %}">
-                    <i class="bi bi-file-earmark-text"></i>
+            <li>
+                <a href="{{ url_for('reports') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint == 'reports' %}active bg-white/15{% endif %}">
+                    <i class="bi bi-file-earmark-text text-xl w-6"></i>
                     <span>Reports</span>
                 </a>
             </li>
 
-            <li class="sidebar-item">
-                <a href="{{ url_for('activity_log_view') }}" class="sidebar-link {% if request.endpoint == 'activity_log_view' %}active{% endif %}">
-                    <i class="bi bi-clock-history"></i>
+            <li>
+                <a href="{{ url_for('activity_log_view') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint == 'activity_log_view' %}active bg-white/15{% endif %}">
+                    <i class="bi bi-clock-history text-xl w-6"></i>
                     <span>Activity Logs</span>
                 </a>
             </li>
 
             {% if current_user.role == 'admin' %}
-            <li class="sidebar-item">
-                <a href="{{ url_for('user_list') }}" class="sidebar-link {% if request.endpoint == 'user_list' or request.endpoint == 'add_user' %}active{% endif %}">
-                    <i class="bi bi-people"></i>
+            <li>
+                <a href="{{ url_for('user_list') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint in ['user_list', 'add_user'] %}active bg-white/15{% endif %}">
+                    <i class="bi bi-people text-xl w-6"></i>
                     <span>Users</span>
                 </a>
             </li>
 
-            <li class="sidebar-item">
-                <a href="{{ url_for('issuing_rules_settings') }}" class="sidebar-link {% if request.endpoint == 'issuing_rules_settings' %}active{% endif %}">
-                    <i class="bi bi-gear"></i>
+            <li>
+                <a href="{{ url_for('issuing_rules_settings') }}" class="sidebar-link flex items-center px-5 py-3 text-white/80 hover:bg-white/10 hover:text-white transition-all gap-3 {% if request.endpoint == 'issuing_rules_settings' %}active bg-white/15{% endif %}">
+                    <i class="bi bi-gear text-xl w-6"></i>
                     <span>Issuing Rules</span>
                 </a>
             </li>
             {% endif %}
         </ul>
 
-        <div class="sidebar-footer">
-            <div class="user-info">
-                <i class="bi bi-person-circle"></i>
-                <div class="user-details">
-                    <div class="user-name">{{ current_user.full_name }}</div>
-                    <div class="user-role">{{ current_user.role|title }}</div>
+        <!-- Sidebar Footer -->
+        <div class="p-4 border-t border-white/10">
+            <div class="flex items-center gap-3 mb-3 p-2 bg-white/5 rounded-lg">
+                <i class="bi bi-person-circle text-3xl"></i>
+                <div class="flex-1">
+                    <div class="font-semibold text-sm">{{ current_user.full_name }}</div>
+                    <div class="text-xs text-white/70 capitalize">{{ current_user.role }}</div>
                 </div>
             </div>
-            <a href="{{ url_for('logout') }}" class="btn btn-logout">
+            <a href="{{ url_for('logout') }}" class="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 py-2 px-4 rounded-lg transition-all">
                 <i class="bi bi-box-arrow-right"></i> Logout
             </a>
         </div>
     </aside>
 
-    <div class="main-content">
-        <nav class="topbar">
-            <button class="btn btn-link sidebar-toggle" id="sidebarToggle">
-                <i class="bi bi-list"></i>
+    <!-- Main Content -->
+    <div class="main-content flex-1 flex flex-col ml-0 lg:ml-64 transition-all">
+        <!-- Topbar -->
+        <nav class="bg-white shadow-sm px-6 py-4 flex items-center gap-4 sticky top-0 z-40">
+            <button id="sidebarToggle" class="text-gray-600 hover:bg-gray-100 p-2 rounded-lg lg:hidden">
+                <i class="bi bi-list text-2xl"></i>
             </button>
-            <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+            <div class="text-xl font-semibold text-gray-800">{% block page_title %}Dashboard{% endblock %}</div>
         </nav>
 
-        <main class="content-area">
+        <!-- Content Area -->
+        <main class="flex-1 p-6 overflow-y-auto">
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
                     {% for category, message in messages %}
-                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                            {{ message }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        <div class="alert mb-4 p-4 rounded-lg border {% if category == 'success' %}bg-green-50 border-green-200 text-green-800{% elif category == 'danger' %}bg-red-50 border-red-200 text-red-800{% elif category == 'warning' %}bg-yellow-50 border-yellow-200 text-yellow-800{% else %}bg-blue-50 border-blue-200 text-blue-800{% endif %} flex items-center justify-between">
+                            <span>{{ message }}</span>
+                            <button onclick="this.parentElement.remove()" class="ml-4 text-current hover:opacity-70">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
                         </div>
                     {% endfor %}
                 {% endif %}
@@ -128,22 +138,33 @@
     </div>
 </div>
 
+<!-- Overlay for mobile sidebar -->
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-40 lg:hidden hidden"></div>
+
 <script>
-    if (document.getElementById('sidebarToggle')) {
-        document.getElementById('sidebarToggle').addEventListener('click', function() {
-            const sidebar = document.getElementById('sidebar');
-            if (window.innerWidth <= 992) {
-                sidebar.classList.toggle('show');
-            } else {
-                sidebar.classList.toggle('collapsed');
-            }
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+
+    if (sidebarToggle) {
+        sidebarToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('-translate-x-full');
+            sidebarOverlay.classList.toggle('hidden');
         });
     }
 
+    if (sidebarOverlay) {
+        sidebarOverlay.addEventListener('click', function() {
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        });
+    }
+
+    // Active link highlighting
     const currentPath = window.location.pathname;
     document.querySelectorAll('.sidebar-link').forEach(link => {
         if (link.getAttribute('href') === currentPath) {
-            link.classList.add('active');
+            link.classList.add('active', 'bg-white/15');
         }
     });
 </script>
